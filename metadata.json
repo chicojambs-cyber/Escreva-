@@ -1,0 +1,6 @@
+{
+  "name": "Escreva+ | Plataforma de Intervenção Textual",
+  "description": "Plataforma de diagnóstico, trilha adaptativa e avaliação condicional de produção textual para Ensino Fundamental Anos Iniciais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

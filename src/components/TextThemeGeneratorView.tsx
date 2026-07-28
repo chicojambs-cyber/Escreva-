@@ -1,0 +1,662 @@
+import React, { useState } from 'react';
+import { 
+  FileText, 
+  Sparkles, 
+  Printer, 
+  Download, 
+  FileCode, 
+  CheckSquare, 
+  Layers, 
+  BookOpen, 
+  UserCheck, 
+  PenTool, 
+  Loader2, 
+  AlertCircle, 
+  CheckCircle2, 
+  Copy,
+  PlusCircle
+} from 'lucide-react';
+import { ClassRoom, Student, GradeLevel } from '../types';
+import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
+
+interface GeneratedThemeData {
+  title: string;
+  genre: string;
+  grade: string;
+  skills: string[];
+  contextText: string;
+  triggerQuestions: string[];
+  writingGuidingPoints: string[];
+  checklistItems: string[];
+  lineCount: number;
+}
+
+interface TextThemeGeneratorViewProps {
+  classes: ClassRoom[];
+  students: Student[];
+  onAttachToStudentProgress?: (studentId: string, themeTitle: string, genre: string) => void;
+}
+
+const PRESET_THEMES = [
+  { title: 'O Mistério da Caixa Escondida na Sala', genre: 'Narrativo', category: 'Aventura' },
+  { title: 'Se os Animais Falassem: A Reunião da Floresta', genre: 'Narrativo', category: 'Fantasia' },
+  { title: 'Carta para o Eu do Futuro (2036)', genre: 'Carta', category: 'Reflexivo' },
+  { title: 'Como Preservar a Água no Nosso Bairro', genre: 'Expositivo', category: 'Meio Ambiente' },
+  { title: 'O Dia em que a Tecnologia Parou', genre: 'Narrativo', category: 'Ficção Científica' },
+  { title: 'Notícia: A Grande Invenção da Escola Escreva+', genre: 'Notícia', category: 'Jornalístico' },
+  { title: 'Um Herói sem Capa da Minha Comunidade', genre: 'Relato Pessoal', category: 'Cotidiano' },
+  { title: 'Por que o Recreio Deveria Ter Mais Jogos?', genre: 'Argumentativo', category: 'Opinião' },
+];
+
+const BNCC_SKILLS_OPTIONS = [
+  { code: 'EF15LP05', label: 'Planejamento e Estruturação de Texto' },
+  { code: 'EF35LP07', label: 'Organização em Parágrafos e Coesão' },
+  { code: 'EF15LP09', label: 'Uso Correto de Conectivos e Pontuação' },
+  { code: 'EF35LP08', label: 'Ortografia, Acentuação e Caligrafia' },
+  { code: 'EF15LP10', label: 'Riqueza Lexical e Vocabulário Contextual' },
+  { code: 'EF35LP09', label: 'Concordância Verbal e Nominal' },
+  { code: 'EF15LP14', label: 'Expressão de Opiniões e Argumentação' },
+];
+
+export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
+  classes,
+  students,
+  onAttachToStudentProgress,
+}) => {
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('3º ano');
+  const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || '');
+  const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  const [genre, setGenre] = useState('Narrativo');
+  const [themeTitle, setThemeTitle] = useState('O Mistério da Caixa Escondida na Sala');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([
+    'EF15LP05 - Planejamento e Estruturação de Texto',
+    'EF35LP07 - Organização em Parágrafos e Coesão'
+  ]);
+  const [customInstructions, setCustomInstructions] = useState('Enfatizar parágrafos bem delimitados com início, meio e fim.');
+  const [lineCount, setLineCount] = useState<number>(20);
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [generatedTheme, setGeneratedTheme] = useState<GeneratedThemeData | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [attachedSuccess, setAttachedSuccess] = useState(false);
+
+  const toggleSkill = (skillText: string) => {
+    setSelectedSkills((prev) =>
+      prev.includes(skillText)
+        ? prev.filter((s) => s !== skillText)
+        : [...prev, skillText]
+    );
+  };
+
+  const handleGenerateTheme = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setIsLoading(true);
+    setErrorMsg(null);
+    setAttachedSuccess(false);
+
+    const selectedClassObj = classes.find((c) => c.id === selectedClassId);
+
+    try {
+      const res = await fetch('/api/ai/generate-text-theme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          grade: selectedGrade,
+          className: selectedClassObj ? selectedClassObj.name : 'Geral',
+          genre,
+          skills: selectedSkills,
+          themeTitle,
+          customInstructions,
+          lineCount,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Falha ao gerar o tema de redação.');
+      }
+
+      setGeneratedTheme(data.themeData);
+    } catch (err: any) {
+      console.warn('API backend indisponível, utilizando gerador estático local:', err);
+      const fallbackTheme = {
+        title: themeTitle || `Proposta de Produção Textual (${genre})`,
+        genre: genre || 'Narrativo',
+        grade: selectedGrade || '3º ano',
+        skills: selectedSkills.length > 0 ? selectedSkills : ['EF35LP07 - Organização em Parágrafos', 'EF15LP05 - Planejamento Textual'],
+        contextText: `A professora selecionou um tema inspirador para a turma do ${selectedGrade}. Em uma manhã ensolarada, a escola preparou uma atividade especial que surpreendeu a todos os alunos com uma descoberta inesquecível!`,
+        triggerQuestions: [
+          'O que aconteceu de mais surpreendente nesta atividade e onde se passou a história?',
+          'Quem participou desse momento marcante e qual foi a reação de cada personagem?',
+          'Como essa experiência terminou de forma criativa e qual lição a turma aprendeu?'
+        ],
+        writingGuidingPoints: [
+          'Crie um título chamativo e alinhado à sua história no topo da folha.',
+          'Organize o texto em pelo menos 3 parágrafos claros (Início, Meio e Fim).',
+          'Utilize pontuação adequada (ponto final, vírgulas e travessões para falas).'
+        ],
+        checklistItems: [
+          'Escrevi um título criativo antes de começar o texto',
+          'Organizei as ideias em parágrafos estruturados',
+          'Iniciei as frases com letra maiúscula e usei pontuação',
+          'Fiz a revisão ortográfica antes de entregar para a professora'
+        ],
+        lineCount: lineCount || 20
+      };
+      setGeneratedTheme(fallbackTheme);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const selectedStudentObj = students.find((s) => s.id === selectedStudentId);
+  const selectedClassObj = classes.find((c) => c.id === selectedClassId);
+
+  const handlePrint = () => {
+    printElement('printable-a4-sheet');
+  };
+
+  const handleExportPDF = () => {
+    const filename = `tema-redacao-${(generatedTheme?.title || 'producao-texto').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    exportToPDF('printable-a4-sheet', filename);
+  };
+
+  const handleExportDoc = () => {
+    const filename = `tema-redacao-${(generatedTheme?.title || 'producao-texto').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    exportToDoc('printable-a4-sheet', generatedTheme?.title || 'Ficha de Produção de Texto', filename);
+  };
+
+  const handleRegisterProgress = () => {
+    if (!selectedStudentId) {
+      alert('Selecione um aluno para vincular este tema ao seu Acompanhamento de Evolução.');
+      return;
+    }
+    if (onAttachToStudentProgress && generatedTheme) {
+      onAttachToStudentProgress(selectedStudentId, generatedTheme.title, generatedTheme.genre);
+      setAttachedSuccess(true);
+      setTimeout(() => setAttachedSuccess(false), 4000);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      
+      {/* Console Header */}
+      <div className="bg-slate-900 border border-slate-800 text-white p-6 shadow-xl relative overflow-hidden">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 flex items-center justify-center shrink-0">
+              <PenTool className="w-6 h-6 text-indigo-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 font-mono">
+                  Gerador de Produção Textual
+                </span>
+                <span className="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5">
+                  BNCC + Folha Pautada
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black text-white mt-1 uppercase italic tracking-tight">
+                Geração de Temas para Redação
+              </h1>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Selecione o ano escolar, as habilidades desejadas e crie folhas de redação prontas para imprimir e entregar para os alunos.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Generator Configuration Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        {/* Left Column: Form Controls */}
+        <div className="lg:col-span-5 space-y-5 bg-white border border-slate-200 p-5 shadow-xs">
+          
+          <form onSubmit={handleGenerateTheme} className="space-y-4">
+            
+            {/* Target Class / Grade */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-mono">
+                  Ano Escolar Target
+                </label>
+                <select
+                  value={selectedGrade}
+                  onChange={(e) => setSelectedGrade(e.target.value as GradeLevel)}
+                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                >
+                  <option value="1º ano">1º ano EF</option>
+                  <option value="2º ano">2º ano EF</option>
+                  <option value="3º ano">3º ano EF</option>
+                  <option value="4º ano">4º ano EF</option>
+                  <option value="5º ano">5º ano EF</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-mono">
+                  Turma Cadastrada
+                </label>
+                <select
+                  value={selectedClassId}
+                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                >
+                  <option value="">Geral (Sem turma específica)</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.grade})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Gênero Textual & Número de Linhas */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-mono">
+                  Gênero Textual
+                </label>
+                <select
+                  value={genre}
+                  onChange={(e) => setGenre(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                >
+                  <option value="Narrativo">Narrativo (Conto / História)</option>
+                  <option value="Carta">Carta / E-mail do Leitor</option>
+                  <option value="Notícia">Notícia Jornalística</option>
+                  <option value="Poema">Poema / Versos</option>
+                  <option value="Relato Pessoal">Relato de Experiência</option>
+                  <option value="Argumentativo">Texto Opinativo / Artigo</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-mono">
+                  Linhas da Folha Pautada
+                </label>
+                <select
+                  value={lineCount}
+                  onChange={(e) => setLineCount(Number(e.target.value))}
+                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                >
+                  <option value={15}>15 Linhas (Iniciante)</option>
+                  <option value={20}>20 Linhas (Padrão A4)</option>
+                  <option value={25}>25 Linhas (Avançado)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Sugestões Rápidas de Temas */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 font-mono">
+                Tema Específico ou Sugestão Rápida:
+              </label>
+              <input
+                type="text"
+                value={themeTitle}
+                onChange={(e) => setThemeTitle(e.target.value)}
+                placeholder="Digite um tema específico para a redação"
+                className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white mb-2"
+              />
+
+              <div className="flex flex-wrap gap-1.5">
+                {PRESET_THEMES.map((preset, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setThemeTitle(preset.title);
+                      setGenre(preset.genre);
+                    }}
+                    className={`text-[11px] font-medium px-2.5 py-1 border transition cursor-pointer ${
+                      themeTitle === preset.title
+                        ? 'bg-indigo-600 text-slate-950 border-indigo-700 font-bold'
+                        : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+                    }`}
+                  >
+                    {preset.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Habilidades BNCC a Trabalhar */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 font-mono">
+                Habilidades BNCC Trabalhadas:
+              </label>
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1 border border-slate-200 p-2 bg-slate-50">
+                {BNCC_SKILLS_OPTIONS.map((sk) => {
+                  const fullText = `${sk.code} - ${sk.label}`;
+                  const isChecked = selectedSkills.includes(fullText);
+                  return (
+                    <label
+                      key={sk.code}
+                      onClick={() => toggleSkill(fullText)}
+                      className={`flex items-start gap-2 p-1.5 border text-xs cursor-pointer transition ${
+                        isChecked
+                          ? 'bg-indigo-50 border-indigo-300 text-indigo-900 font-bold'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => {}}
+                        className="mt-0.5 rounded-none text-indigo-600 focus:ring-0"
+                      />
+                      <span>
+                        <strong className="font-mono text-indigo-700">{sk.code}</strong>: {sk.label}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Instructions */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1 font-mono">
+                Instruções Pedagógicas Adicionais:
+              </label>
+              <textarea
+                value={customInstructions}
+                onChange={(e) => setCustomInstructions(e.target.value)}
+                rows={2}
+                placeholder="Ex: Dar atenção especial para introdução com personagem e desfecho positivo."
+                className="w-full bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-600 focus:bg-white resize-none"
+              />
+            </div>
+
+            {/* Action Submit */}
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs uppercase tracking-wider py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 transition-all"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
+                  <span>GERANDO FOLHA DE REDAÇÃO A4...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  <span>GERAR TEMA DE PRODUÇÃO TEXTUAL A4</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          {errorMsg && (
+            <div className="p-3 bg-rose-50 border border-rose-300 flex items-center gap-2 text-rose-800 text-xs font-medium">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {/* Vincular ao Acompanhamento de Evolução */}
+          <div className="border-t border-slate-200 pt-4 space-y-2 bg-slate-50 p-3.5 border border-slate-200">
+            <span className="text-[10px] font-black uppercase tracking-widest text-indigo-700 block font-mono">
+              Acompanhamento de Evolução do Aluno
+            </span>
+            <p className="text-xs text-slate-600">
+              Vincule esta proposta de redação ao histórico individual de um aluno para registrar a aplicação e acompanhar seu progresso:
+            </p>
+            <div className="flex gap-2">
+              <select
+                value={selectedStudentId}
+                onChange={(e) => setSelectedStudentId(e.target.value)}
+                className="flex-1 bg-white border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-indigo-600"
+              >
+                <option value="">Selecione um aluno da turma</option>
+                {students.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name} ({st.grade})
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={handleRegisterProgress}
+                disabled={!generatedTheme}
+                className="bg-emerald-600 hover:bg-emerald-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider shrink-0 disabled:opacity-40 cursor-pointer flex items-center gap-1"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Registrar</span>
+              </button>
+            </div>
+
+            {attachedSuccess && (
+              <div className="p-2 bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Tema cadastrado no Acompanhamento do Aluno {selectedStudentObj?.name}!</span>
+              </div>
+            )}
+          </div>
+
+        </div>
+
+        {/* Right Column: Sheet Preview and Export Panel */}
+        <div className="lg:col-span-7 space-y-4">
+          
+          {/* Action Toolbar for Sheet */}
+          <div className="bg-slate-900 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm border border-slate-800">
+            <div className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-indigo-400 shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Folha A4 Pronta para Impressão e Entrega
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 font-mono">
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="bg-emerald-600 hover:bg-emerald-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
+                title="Imprimir folha A4"
+              >
+                <Printer className="w-3.5 h-3.5 text-slate-950" />
+                <span>Imprimir A4</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportPDF}
+                className="bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
+                title="Exportar como arquivo PDF (.pdf)"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-950" />
+                <span>.PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportDoc}
+                className="bg-blue-600 hover:bg-blue-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
+                title="Exportar como documento Word (.doc)"
+              >
+                <FileCode className="w-3.5 h-3.5 text-slate-950" />
+                <span>.DOC</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Sheet Preview Container */}
+          <div className="bg-slate-100 p-2 sm:p-4 border border-slate-300 shadow-inner overflow-y-auto max-h-[850px]">
+            
+            {/* The Actual Printable A4 Sheet */}
+            <div
+              id="printable-a4-sheet"
+              className="p-6 sm:p-8 bg-white border-2 border-slate-900 space-y-4 text-slate-900 max-w-2xl mx-auto shadow-md print:max-w-none print:border-none print:shadow-none print:p-0 print:w-full font-sans"
+            >
+              {/* Header Box */}
+              <div className="border-b-2 border-slate-900 pb-3 space-y-2">
+                <div className="flex justify-between items-start gap-4">
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex items-baseline gap-2 border-b border-slate-900 pb-1 w-full">
+                      <span className="font-display font-black text-xs sm:text-sm text-slate-900 shrink-0 uppercase tracking-wider">
+                        ESCOLA:
+                      </span>
+                      <span className="flex-1 border-b border-slate-400 border-dashed text-xs font-bold text-slate-800">
+                        {selectedClassObj ? selectedClassObj.schoolName : ''}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-slate-800">
+                      <div>
+                        ALUNO(A): {selectedStudentObj ? selectedStudentObj.name : '___________________________'}
+                      </div>
+                      <div>
+                        TURMA: {selectedClassObj ? `${selectedClassObj.name} (${selectedClassObj.grade})` : selectedGrade}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="text-[9px] font-black uppercase text-indigo-700 tracking-widest block">
+                      Escreva+ Redação
+                    </span>
+                    <p className="text-xs font-bold text-slate-900 mt-1">DATA: ____/____/2026</p>
+                  </div>
+                </div>
+
+                {/* BNCC Skills Code Header */}
+                <div className="pt-1 text-[10px] text-slate-600 font-mono flex items-center gap-1 flex-wrap">
+                  <strong className="text-slate-900 uppercase">Habilidades Trabalhadas:</strong>
+                  {(generatedTheme?.skills || selectedSkills).map((s, i) => (
+                    <span key={i} className="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded-none font-bold">
+                      {s.split('-')[0].trim()}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Title of Text Production Prompt */}
+              <div className="bg-slate-900 text-white p-3 text-center rounded-none shadow-xs">
+                <span className="text-[9px] font-black uppercase tracking-widest text-indigo-300 block font-mono">
+                  PROPOSTA DE PRODUÇÃO DE TEXTO ({generatedTheme?.genre || genre})
+                </span>
+                <h2 className="text-base sm:text-lg font-black uppercase italic tracking-tight text-white mt-0.5">
+                  {generatedTheme?.title || themeTitle}
+                </h2>
+              </div>
+
+              {/* Context Text & Trigger Questions */}
+              <div className="border border-slate-900 p-3.5 space-y-2 bg-slate-50/50">
+                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-800 block font-mono border-b border-slate-300 pb-1">
+                  Texto Estímulo &amp; Orientações para a Escrita:
+                </span>
+                <p className="text-xs text-slate-900 font-medium leading-relaxed italic">
+                  "{generatedTheme?.contextText || 'Analise o tema proposto e elabore sua história de forma criativa, respeitando os parágrafos e o encadeamento das ideias.'}"
+                </p>
+
+                {/* Trigger Questions List */}
+                <div className="pt-1 space-y-1">
+                  <span className="text-[10px] font-bold uppercase text-slate-700 block">
+                    Perguntas para Ajudar no seu Pensamento:
+                  </span>
+                  <ul className="text-xs text-slate-800 space-y-0.5 list-disc pl-4 font-medium">
+                    {(generatedTheme?.triggerQuestions || [
+                      'O que aconteceu no início da história?',
+                      'Qual foi o grande conflito ou surpresa?',
+                      'Como a situação se resolveu no final?'
+                    ]).map((q, idx) => (
+                      <li key={idx}>{q}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Guia de Rascunho Rápido / Planejamento do Autor */}
+              <div className="border border-slate-400 p-2.5 bg-indigo-50/30 text-xs space-y-1">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-900 font-mono block">
+                  Guia do Autor (Planeje seu texto antes de começar):
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-800">
+                  <div>• <strong>Título:</strong> Crie um título criativo</div>
+                  <div>• <strong>Começo:</strong> Apresente a cena</div>
+                  <div>• <strong>Fim:</strong> Dê um bom desfecho</div>
+                </div>
+              </div>
+
+              {/* Line Title for Student Text */}
+              <div className="pt-2">
+                <div className="flex items-center gap-2 border-b-2 border-slate-900 pb-1">
+                  <span className="font-bold text-xs uppercase text-slate-900 font-mono">
+                    TÍTULO DO SEU TEXTO:
+                  </span>
+                  <span className="flex-1 border-b border-slate-400 border-dashed"></span>
+                </div>
+              </div>
+
+              {/* Lined Paper for Handwritten Student Text */}
+              <div className="space-y-2 pt-1">
+                {Array.from({ length: generatedTheme?.lineCount || lineCount }).map((_, i) => (
+                  <div key={i} className="flex items-baseline gap-2">
+                    <span className="text-[10px] font-mono text-slate-400 font-bold w-5 text-right shrink-0">
+                      {(i + 1).toString().padStart(2, '0')}.
+                    </span>
+                    <div className="flex-1 border-b border-slate-300 h-5"></div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Student Self-Evaluation Checklist & Teacher Feedback */}
+              <div className="border-t-2 border-slate-900 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                
+                {/* Student Checklist */}
+                <div className="border border-slate-300 p-2.5 bg-slate-50 space-y-1">
+                  <span className="text-[10px] font-black uppercase text-indigo-900 font-mono block">
+                    Autoavaliação do Aluno (Marque [X]):
+                  </span>
+                  <div className="space-y-1 text-[11px] text-slate-800">
+                    {(generatedTheme?.checklistItems || [
+                      'Criei um título para o meu texto',
+                      'Organizei minha história em parágrafos',
+                      'Iniciei com letra maiúscula e usei pontuação',
+                      'Revisou antes de entregar'
+                    ]).map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 border border-slate-800 bg-white inline-block"></span>
+                        <span>{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Teacher Grade / Visto Box */}
+                <div className="border border-slate-900 p-2.5 bg-white flex flex-col justify-between">
+                  <div>
+                    <span className="text-[10px] font-black uppercase text-slate-900 font-mono block">
+                      Visto &amp; Avaliação da Professora:
+                    </span>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      ( ) Excelente  ( ) Satisfatório  ( ) Precisa de Apoio
+                    </p>
+                  </div>
+
+                  <div className="mt-3 pt-2 border-t border-slate-300 flex justify-between items-center text-[10px] font-bold text-slate-700 font-mono">
+                    <span>ASSINATURA: _________________</span>
+                    <span>NOTA/VISTO: _____</span>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  );
+};
