@@ -11,13 +11,14 @@ import {
   ChevronRight,
   GraduationCap,
   PenTool,
-  Trash2
+  Trash2,
+  Palette
 } from 'lucide-react';
 import { ClassRoom, Student } from '../types';
 
 interface NavbarProps {
-  activeTab: 'turmas' | 'trilha' | 'banco' | 'simulacao' | 'ia' | 'temas' | 'precos';
-  setActiveTab: (tab: 'turmas' | 'trilha' | 'banco' | 'simulacao' | 'ia' | 'temas' | 'precos') => void;
+  activeTab: 'turmas' | 'trilha' | 'alfabetizacao' | 'banco' | 'simulacao' | 'ia' | 'temas' | 'precos';
+  setActiveTab: (tab: 'turmas' | 'trilha' | 'alfabetizacao' | 'banco' | 'simulacao' | 'ia' | 'temas' | 'precos') => void;
   classes: ClassRoom[];
   selectedClassId: string;
   setSelectedClassId: (id: string) => void;
@@ -101,6 +102,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {selectedStudent.name.split(' ')[0]}
                 </span>
               )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('alfabetizacao')}
+              className={`flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all rounded-none cursor-pointer ${
+                activeTab === 'alfabetizacao'
+                  ? 'bg-purple-600 text-white font-black shadow-xs'
+                  : 'text-purple-800 hover:bg-purple-50 border border-purple-200'
+              }`}
+            >
+              <Palette className="w-3.5 h-3.5 text-yellow-300" />
+              <span>Alfabetização (BNCC)</span>
             </button>
 
             <button
@@ -253,6 +266,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Route className="w-4 h-4" />
           <span>Trilha</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('alfabetizacao')}
+          className={`flex flex-col items-center py-1 px-2 ${activeTab === 'alfabetizacao' ? 'text-purple-700 font-extrabold border-b-2 border-purple-600' : 'text-slate-600'}`}
+        >
+          <Palette className="w-4 h-4 text-purple-600" />
+          <span>Alfabetização</span>
         </button>
         <button
           onClick={() => setActiveTab('banco')}

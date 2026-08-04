@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Printer, Download, CheckSquare, FileText, FileCode } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Printer, Download, CheckSquare, FileText, FileCode, Type } from 'lucide-react';
 import { Activity, Student } from '../types';
 import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
 
@@ -16,6 +16,8 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
   activity,
   student,
 }) => {
+  const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('default');
+
   if (!isOpen || !activity) return null;
 
   const sanitizeFilename = (str: string) =>
@@ -52,6 +54,21 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono">
+            {/* Font Case Selector */}
+            <div className="flex items-center gap-1 bg-slate-900 px-2.5 py-1.5 border border-slate-700 text-xs font-bold text-white">
+              <Type className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <span className="text-[10px] uppercase text-slate-400 font-extrabold hidden md:inline">Fonte:</span>
+              <select
+                value={fontCase}
+                onChange={(e) => setFontCase(e.target.value as 'default' | 'uppercase' | 'lowercase')}
+                className="bg-transparent text-amber-300 font-bold text-xs border-none focus:outline-none cursor-pointer"
+              >
+                <option value="default" className="bg-slate-900 text-white">Padrão da Língua Portuguesa</option>
+                <option value="uppercase" className="bg-slate-900 text-white">Apenas Maiúsculas (Caixa Alta)</option>
+                <option value="lowercase" className="bg-slate-900 text-white">Somente Minúsculas</option>
+              </select>
+            </div>
+
             <button
               onClick={handlePrint}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
@@ -90,7 +107,9 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
 
         {/* Formatted A4 Worksheet (Visually rendered in light sheet mode for print) */}
         <div className="p-6 sm:p-8 overflow-y-auto bg-slate-100 text-slate-900 font-sans print:p-0 print:m-0 print:bg-white print:overflow-visible">
-          <div id="printable-a4-sheet" className="max-w-3xl mx-auto border-2 border-slate-900 p-6 space-y-5 rounded-none bg-white text-slate-900 shadow-sm print:shadow-none print:border-none print:p-0 print:w-full print:max-w-none">
+          <div id="printable-a4-sheet" className={`max-w-3xl mx-auto border-2 border-slate-900 p-6 space-y-5 rounded-none bg-white text-slate-900 shadow-sm print:shadow-none print:border-none print:p-0 print:w-full print:max-w-none ${
+            fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
+          }`}>
             
             {/* Header / Cabeçalho Escolar */}
             <div className="border-b-2 border-slate-900 pb-3 space-y-2.5">

@@ -21,7 +21,14 @@ async function startServer() {
 
       const { studentName, grade, axisName, currentLevel, targetLevel, theme, specificBlock } = req.body;
 
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = new GoogleGenAI({ 
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          }
+        }
+      });
       const prompt = `
 Você é um especialista em psicogênese da língua escrita (Emília Ferreiro) e alinhamento à BNCC para Ensino Fundamental 1.
 Crie uma pílula de intervenção textual de 1 folha A4 para o aluno:
@@ -51,7 +58,7 @@ Sua resposta DEVE conter apenas o JSON limpo sem marcação markdown e sem texto
 `;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.6-flash',
         contents: prompt,
       });
 
@@ -102,7 +109,14 @@ Sua resposta DEVE conter apenas o JSON limpo sem marcação markdown e sem texto
         return res.json({ success: true, themeData: fallbackTheme, fallback: true });
       }
 
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = new GoogleGenAI({ 
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          }
+        }
+      });
       const prompt = `
 Você é um consultor pedagógico sênior especialista em Ensino Fundamental 1 (BNCC) e produção textual.
 Gere uma Proposta Completa de Produção de Texto (Tema de Redação) para impressão em folha A4.
@@ -146,7 +160,7 @@ Responda APENAS o JSON limpo, sem marcações de código markdown e sem conversa
 `;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.6-flash',
         contents: prompt,
       });
 

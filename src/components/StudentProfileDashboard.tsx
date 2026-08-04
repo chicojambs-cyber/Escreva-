@@ -42,36 +42,36 @@ export const StudentProfileDashboard: React.FC<StudentProfileDashboardProps> = (
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       
       {/* Student Profile Console Card Header */}
-      <div className="bg-slate-900 border border-slate-800 text-white rounded-none p-6 shadow-xl relative overflow-hidden">
+      <div className="bg-slate-900 border border-slate-800 text-white rounded-none p-4 sm:p-6 shadow-xl relative overflow-hidden">
         
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
           
           {/* Avatar & Geometric Profile Info */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <img
               src={student.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80'}
               alt={student.name}
-              className="w-16 h-16 rounded-none object-cover border-2 border-indigo-500 shadow-md"
+              className="w-12 h-12 sm:w-16 sm:h-16 rounded-none object-cover border-2 border-indigo-500 shadow-md shrink-0"
             />
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-black text-white uppercase italic tracking-tight">{student.name}</h1>
-                <span className="bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-none">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-xl font-black text-white uppercase italic tracking-tight">{student.name}</h1>
+                <span className="bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 text-[9px] sm:text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-none">
                   {student.grade}
                 </span>
-                <span className="bg-slate-800 text-slate-300 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-none border border-slate-700">
+                <span className="bg-slate-800 text-slate-300 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-none border border-slate-700">
                   {student.diagnosticType || 'Diagnóstico Mapeado'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-1 flex items-center gap-2 font-mono">
-                <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+              <p className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-1.5 font-mono">
+                <Calendar className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                 <span>Mapeado em {student.diagnosticDate || '2026-07-20'}</span>
                 {student.notes && (
                   <>
-                    <span>•</span>
+                    <span className="hidden sm:inline">•</span>
                     <span className="text-slate-300 italic truncate max-w-xs">{student.notes}</span>
                   </>
                 )}
@@ -80,21 +80,21 @@ export const StudentProfileDashboard: React.FC<StudentProfileDashboardProps> = (
           </div>
 
           {/* Quick Stats & Geometric Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               onClick={onGoToTrail}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400/40 flex items-center gap-2 shadow-lg shadow-indigo-600/20 active:translate-y-0.5 transition-all cursor-pointer"
+              className="flex-1 sm:flex-initial justify-center bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-indigo-400/40 flex items-center gap-1.5 shadow-lg shadow-indigo-600/20 active:translate-y-0.5 transition-all cursor-pointer"
             >
-              <Route className="w-4 h-4 text-indigo-200" />
+              <Route className="w-4 h-4 text-indigo-200 shrink-0" />
               <span>Ver Trilha ({completedCount}/{totalCount})</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
 
             <button
               onClick={onOpenParentReport}
-              className="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
+              className="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider px-3 py-2.5 rounded-none border border-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <Printer className="w-4 h-4 text-indigo-400" />
+              <Printer className="w-4 h-4 text-indigo-400 shrink-0" />
               <span className="hidden sm:inline">Relatório Pais</span>
             </button>
 
@@ -109,11 +109,10 @@ export const StudentProfileDashboard: React.FC<StudentProfileDashboardProps> = (
             {onDeleteStudent && (
               <button
                 onClick={() => onDeleteStudent(student.id, student.name)}
-                className="bg-rose-950/60 hover:bg-rose-900 text-rose-200 font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-rose-700 flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                className="bg-rose-950/60 hover:bg-rose-900 text-rose-200 font-bold text-xs uppercase tracking-wider px-3 py-2.5 rounded-none border border-rose-700 flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                 title="Excluir este aluno"
               >
                 <Trash2 className="w-4 h-4 text-rose-400" />
-                <span className="hidden sm:inline">Excluir Aluno</span>
               </button>
             )}
           </div>

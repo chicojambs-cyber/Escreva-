@@ -14,22 +14,13 @@ import {
   AlertCircle, 
   CheckCircle2, 
   Copy,
-  PlusCircle
+  PlusCircle,
+  RefreshCw,
+  Type
 } from 'lucide-react';
 import { ClassRoom, Student, GradeLevel } from '../types';
 import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
-
-interface GeneratedThemeData {
-  title: string;
-  genre: string;
-  grade: string;
-  skills: string[];
-  contextText: string;
-  triggerQuestions: string[];
-  writingGuidingPoints: string[];
-  checklistItems: string[];
-  lineCount: number;
-}
+import { generateInfiniteEssayTheme, GeneratedThemeData } from '../utils/proceduralGenerators';
 
 interface TextThemeGeneratorViewProps {
   classes: ClassRoom[];
@@ -74,6 +65,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
   ]);
   const [customInstructions, setCustomInstructions] = useState('Enfatizar parágrafos bem delimitados com início, meio e fim.');
   const [lineCount, setLineCount] = useState<number>(20);
+  const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('default');
 
   const [isLoading, setIsLoading] = useState(false);
   const [generatedTheme, setGeneratedTheme] = useState<GeneratedThemeData | null>(null);
@@ -118,35 +110,35 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
 
       setGeneratedTheme(data.themeData);
     } catch (err: any) {
-      console.warn('API backend indisponível, utilizando gerador estático local:', err);
-      const fallbackTheme = {
-        title: themeTitle || `Proposta de Produção Textual (${genre})`,
-        genre: genre || 'Narrativo',
-        grade: selectedGrade || '3º ano',
-        skills: selectedSkills.length > 0 ? selectedSkills : ['EF35LP07 - Organização em Parágrafos', 'EF15LP05 - Planejamento Textual'],
-        contextText: `A professora selecionou um tema inspirador para a turma do ${selectedGrade}. Em uma manhã ensolarada, a escola preparou uma atividade especial que surpreendeu a todos os alunos com uma descoberta inesquecível!`,
-        triggerQuestions: [
-          'O que aconteceu de mais surpreendente nesta atividade e onde se passou a história?',
-          'Quem participou desse momento marcante e qual foi a reação de cada personagem?',
-          'Como essa experiência terminou de forma criativa e qual lição a turma aprendeu?'
-        ],
-        writingGuidingPoints: [
-          'Crie um título chamativo e alinhado à sua história no topo da folha.',
-          'Organize o texto em pelo menos 3 parágrafos claros (Início, Meio e Fim).',
-          'Utilize pontuação adequada (ponto final, vírgulas e travessões para falas).'
-        ],
-        checklistItems: [
-          'Escrevi um título criativo antes de começar o texto',
-          'Organizei as ideias em parágrafos estruturados',
-          'Iniciei as frases com letra maiúscula e usei pontuação',
-          'Fiz a revisão ortográfica antes de entregar para a professora'
-        ],
-        lineCount: lineCount || 20
-      };
-      setGeneratedTheme(fallbackTheme);
+      console.warn('API backend indisponível, utilizando gerador procedural infinito local:', err);
+      const infiniteTheme = generateInfiniteEssayTheme(
+        genre,
+        selectedGrade,
+        themeTitle,
+        selectedSkills,
+        lineCount
+      );
+      setGeneratedTheme(infiniteTheme);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSwapTheme = () => {
+    setIsLoading(true);
+    setAttachedSuccess(false);
+    setTimeout(() => {
+      const newInfiniteTheme = generateInfiniteEssayTheme(
+        genre,
+        selectedGrade,
+        '', // Empty title so it generates a new random title for the genre
+        selectedSkills,
+        lineCount
+      );
+      setGeneratedTheme(newInfiniteTheme);
+      setThemeTitle(newInfiniteTheme.title);
+      setIsLoading(false);
+    }, 300);
   };
 
   const selectedStudentObj = students.find((s) => s.id === selectedStudentId);
@@ -372,24 +364,36 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               />
             </div>
 
-            {/* Action Submit */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs uppercase tracking-wider py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 transition-all"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                  <span>GERANDO FOLHA DE REDAÇÃO A4...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>GERAR TEMA DE PRODUÇÃO TEXTUAL A4</span>
-                </>
-              )}
-            </button>
+            {/* Action Submit & Infinite Swap Buttons */}
+            <div className="space-y-2">
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs uppercase tracking-wider py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 transition-all"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
+                    <span>GERANDO FOLHA DE REDAÇÃO A4...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <span>GERAR TEMA DE PRODUÇÃO TEXTUAL A4</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSwapTheme}
+                disabled={isLoading}
+                className="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-xs uppercase tracking-wider py-2.5 flex items-center justify-center gap-2 border border-slate-700 cursor-pointer disabled:opacity-50 transition-all"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-amber-300 ${isLoading ? 'animate-spin' : ''}`} />
+                <span>Trocar Atividade / Sortear Novo Tema Infinito</span>
+              </button>
+            </div>
           </form>
 
           {errorMsg && (
@@ -455,6 +459,32 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 font-mono">
+              {/* Font Case Selector */}
+              <div className="flex items-center gap-1 bg-slate-900 px-2.5 py-1.5 border border-slate-700 text-xs font-bold text-white">
+                <Type className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <span className="text-[10px] uppercase text-slate-400 font-extrabold hidden md:inline">Fonte:</span>
+                <select
+                  value={fontCase}
+                  onChange={(e) => setFontCase(e.target.value as 'default' | 'uppercase' | 'lowercase')}
+                  className="bg-transparent text-amber-300 font-bold text-xs border-none focus:outline-none cursor-pointer"
+                >
+                  <option value="default" className="bg-slate-900 text-white">Padrão da Língua Portuguesa</option>
+                  <option value="uppercase" className="bg-slate-900 text-white">Apenas Maiúsculas (Caixa Alta)</option>
+                  <option value="lowercase" className="bg-slate-900 text-white">Somente Minúsculas</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSwapTheme}
+                disabled={isLoading}
+                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                title="Trocar por outra proposta similar gerada infinitamente"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-slate-950 ${isLoading ? 'animate-spin' : ''}`} />
+                <span>Trocar Atividade</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handlePrint}
@@ -493,7 +523,9 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
             {/* The Actual Printable A4 Sheet */}
             <div
               id="printable-a4-sheet"
-              className="p-6 sm:p-8 bg-white border-2 border-slate-900 space-y-4 text-slate-900 max-w-2xl mx-auto shadow-md print:max-w-none print:border-none print:shadow-none print:p-0 print:w-full font-sans"
+              className={`p-6 sm:p-8 bg-white border-2 border-slate-900 space-y-4 text-slate-900 max-w-2xl mx-auto shadow-md print:max-w-none print:border-none print:shadow-none print:p-0 print:w-full font-sans ${
+                fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
+              }`}
             >
               {/* Header Box */}
               <div className="border-b-2 border-slate-900 pb-3 space-y-2">

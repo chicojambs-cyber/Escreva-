@@ -25,11 +25,20 @@ import {
   PlusCircle,
   RotateCcw,
   PenTool,
-  Trash2
+  Trash2,
+  Maximize2,
+  Monitor,
+  Scaling,
+  UserPlus,
+  Palette,
+  Type
 } from 'lucide-react';
 import { GENERATED_50_PER_AXIS_BANK } from './data/activityBankData';
 import { ParentReportModal } from './components/ParentReportModal';
 import { TextThemeGeneratorView } from './components/TextThemeGeneratorView';
+import { LiteracyTrailView } from './components/LiteracyTrailView';
+import { LiteracyPrintModal } from './components/LiteracyPrintModal';
+import { LiteracyActivity } from './data/literacyData';
 import { printElement, exportToPDF, exportToDoc } from './utils/exportUtils';
 
 // Icon Helper Component
@@ -303,52 +312,7 @@ const createReforcoActivity = (baseActivity: ActivityItem, attemptCount = 1): Ac
   };
 };
 
-const INITIAL_STUDENTS: StudentData[] = [
-  {
-    id: 'est-01',
-    name: 'Pedro Henrique Santos',
-    grade: '3º Ano EF',
-    targetLevel: 'Frases Completas e Coesão',
-    axisLevels: {
-      'Letramento': 'Alfabético Consolidado',
-      'Sintaxe': 'Bloqueado (Palavras Soltas)',
-      'Coesão': 'Bloqueado',
-      'Estrutura': 'Em Desenvolvimento',
-      'Pontuação': 'Básico',
-      'Ortografia': 'Regra Direta',
-      'Gênero': 'Bilhete e Legenda'
-    },
-    trail: [
-      { activityId: 'act-101', status: 'approved', score: 90 },
-      { activityId: 'act-102', status: 'approved', score: 85 },
-      { activityId: 'act-103', status: 'active', score: null },
-      { activityId: 'act-104', status: 'locked', score: null },
-      { activityId: 'act-105', status: 'locked', score: null }
-    ]
-  },
-  {
-    id: 'est-02',
-    name: 'Maria Clara Oliveira',
-    grade: '4º Ano EF',
-    targetLevel: 'Parágrafo Estruturado com Conectivos',
-    axisLevels: {
-      'Letramento': 'Alfabético Consolidado',
-      'Sintaxe': 'Em Desenvolvimento',
-      'Coesão': 'Bloqueado',
-      'Estrutura': 'Bloqueado',
-      'Pontuação': 'Em Desenvolvimento',
-      'Ortografia': 'Alfabética',
-      'Gênero': 'Notícia e Parágrafo'
-    },
-    trail: [
-      { activityId: 'act-101', status: 'approved', score: 100 },
-      { activityId: 'act-102', status: 'active', score: null },
-      { activityId: 'act-103', status: 'locked', score: null },
-      { activityId: 'act-104', status: 'locked', score: null },
-      { activityId: 'act-105', status: 'locked', score: null }
-    ]
-  }
-];
+const INITIAL_STUDENTS: StudentData[] = [];
 
 export default function App() {
   // Estado de Atividades Customizadas
@@ -370,7 +334,24 @@ export default function App() {
   const [students, setStudents] = useState<StudentData[]>(() => {
     try {
       const saved = localStorage.getItem('escreva_plus_students');
-      return saved ? JSON.parse(saved) : INITIAL_STUDENTS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const cleaned = parsed.filter(
+          (s: any) =>
+            s.id !== 'est-01' &&
+            s.id !== 'est-02' &&
+            s.id !== 'pedro' &&
+            s.id !== 'ana' &&
+            s.id !== 'lucas' &&
+            s.name !== 'Pedro Henrique Santos' &&
+            s.name !== 'Maria Clara Oliveira' &&
+            s.name !== 'Pedro Silva' &&
+            s.name !== 'Ana Souza' &&
+            s.name !== 'Lucas Oliveira'
+        );
+        return cleaned;
+      }
+      return INITIAL_STUDENTS;
     } catch (e) {
       return INITIAL_STUDENTS;
     }
@@ -390,8 +371,23 @@ export default function App() {
   }, [students]);
 
   // Navegação de Abas
-  const [currentTab, setCurrentTab] = useState<'dashboard' | 'diagnostic' | 'trail' | 'library' | 'themes'>('dashboard');
-  const [selectedStudentId, setSelectedStudentId] = useState<string>(INITIAL_STUDENTS[0].id);
+  const [currentTab, setCurrentTab] = useState<'dashboard' | 'diagnostic' | 'trail' | 'alfabetizacao' | 'library' | 'themes'>('dashboard');
+  const [literacyPrintActivity, setLiteracyPrintActivity] = useState<LiteracyActivity | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(() => {
+    return students.length > 0 ? students[0].id : '';
+  });
+
+  useEffect(() => {
+    if (students.length > 0) {
+      if (!selectedStudentId || !students.some((s) => s.id === selectedStudentId)) {
+        setSelectedStudentId(students[0].id);
+      }
+    } else {
+      if (selectedStudentId !== '') {
+        setSelectedStudentId('');
+      }
+    }
+  }, [students, selectedStudentId]);
 
   // Filtros do Banco de Atividades
   const [bankAxisFilter, setBankAxisFilter] = useState<string>('Todos');
@@ -403,6 +399,7 @@ export default function App() {
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
   const [showParentReportModal, setShowParentReportModal] = useState<boolean>(false);
   const [selectedPrintActivityId, setSelectedPrintActivityId] = useState<string>(BASE_ACTIVITIES[0].id);
+  const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('default');
   const [evaluationModal, setEvaluationModal] = useState<ActivityItem | null>(null);
   const [evalAnswers, setEvalAnswers] = useState<Record<number, string>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -437,7 +434,8 @@ export default function App() {
   const [activeTutorialStep, setActiveTutorialStep] = useState(0);
 
   const activeStudent = useMemo(() => {
-    return students.find((s) => s.id === selectedStudentId) || students[0];
+    if (!students || students.length === 0) return null;
+    return students.find((s) => s.id === selectedStudentId) || students[0] || null;
   }, [students, selectedStudentId]);
 
   const printActivity = useMemo(() => {
@@ -451,6 +449,76 @@ export default function App() {
       setToastMessage(null);
     }, 4500);
   };
+
+  // FUNÇÃO DE AJUSTE AUTOMÁTICO DE TELA E IFRAME
+  const handleAutoAdjustScreen = () => {
+    try {
+      // 1. Calcular dimensões reais do documento/conteúdo
+      const docHeight = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+        document.body.offsetHeight,
+        document.documentElement.offsetHeight,
+        document.getElementById('root')?.scrollHeight || 0
+      );
+      const docWidth = document.documentElement.clientWidth || window.innerWidth;
+
+      // 2. Comunicar com o iFrame pai (Google Sites, Canvas, Blogger, WordPress, etc)
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'resize', height: docHeight, width: docWidth }, '*');
+        window.parent.postMessage({ action: 'setHeight', height: docHeight }, '*');
+        window.parent.postMessage(`resize:${docHeight}`, '*');
+      }
+
+      // 3. Suporte para Host Google Apps Script / Google Sites
+      if ((window as any).google?.script?.host?.setHeight) {
+        (window as any).google.script.host.setHeight(docHeight);
+      }
+
+      // 4. Forçar evento de resize no browser
+      window.dispatchEvent(new Event('resize'));
+
+      notify(`✨ Ajuste automático de tela concluído! (${docWidth}px × ${docHeight}px)`);
+    } catch (err) {
+      console.warn('Erro ao recalcular dimensões da tela:', err);
+    }
+  };
+
+  // Monitoramento Contínuo para Ajuste Dinâmico de Altura
+  useEffect(() => {
+    const syncScreenDimensions = () => {
+      const height = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+        document.getElementById('root')?.scrollHeight || 0
+      );
+      if (height > 0) {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'resize', height, width: window.innerWidth }, '*');
+        }
+        if ((window as any).google?.script?.host?.setHeight) {
+          (window as any).google.script.host.setHeight(height);
+        }
+      }
+    };
+
+    syncScreenDimensions();
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        syncScreenDimensions();
+      });
+      observer.observe(document.body);
+    }
+
+    window.addEventListener('resize', syncScreenDimensions);
+
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', syncScreenDimensions);
+    };
+  }, [currentTab, showGeneratorModal, showPrintModal, showParentReportModal, evaluationModal]);
 
   // Abrir Visualizador A4 de Impressão
   const handleOpenPrintPreview = (actId: string) => {
@@ -667,10 +735,6 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
   // Excluir Aluno
   const handleDeleteStudent = (studentId: string, studentName: string) => {
-    if (students.length <= 1) {
-      notify('É necessário manter pelo menos 1 aluno cadastrado na plataforma.');
-      return;
-    }
     setDeleteConfirmStudent({ id: studentId, name: studentName });
   };
 
@@ -784,14 +848,15 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     notify(' Atividade liberada novamente para tentativa do aluno.');
   };
 
-  // Restaurar dados originais
+  // Restaurar dados originais (limpar dados)
   const handleResetData = () => {
-    if (window.confirm('Deseja restaurar os alunos, reforços e trilhas para o exemplo padrão?')) {
-      setStudents(INITIAL_STUDENTS);
+    if (window.confirm('Deseja limpar todos os alunos e atividades customizadas?')) {
+      setStudents([]);
       setCustomActivities([]);
       localStorage.removeItem('escreva_plus_custom_acts');
-      setSelectedStudentId(INITIAL_STUDENTS[0].id);
-      notify(' Dados restaurados com sucesso!');
+      localStorage.removeItem('escreva_plus_students');
+      setSelectedStudentId('');
+      notify(' Dados limpos com sucesso!');
     }
   };
 
@@ -868,7 +933,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
   }, [students]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col antialiased">
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col antialiased w-full overflow-x-hidden">
       
       {/* NOTIFICAÇÃO TOAST */}
       {toastMessage && (
@@ -878,135 +943,166 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         </div>
       )}
 
-      {/* CABEÇALHO / NAVBAR */}
-      <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-xs no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
+      {/* CABEÇALHO / NAVBAR OTIMIZADO PARA DESKTOP E DISPOSITIVOS MÓVEIS */}
+      <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-xs no-print w-full overflow-hidden">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 flex flex-col space-y-2">
           
-          {/* BRANDING LOGO */}
-          <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setCurrentTab('dashboard')}>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-logoPurple via-logoPink to-logoOrange p-0.5 shadow-md">
-              <div className="w-full h-full bg-white rounded-[14px] flex items-center justify-center text-logoNavy font-black font-display text-lg">
-                E+
+          {/* LINHA 1: BRANDING + ABAS NAVEGAÇÃO DE ROLAGEM SUAVE + TUTORIAL */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 overflow-hidden">
+            
+            {/* BRANDING LOGO */}
+            <div className="flex items-center space-x-2 cursor-pointer shrink-0" onClick={() => setCurrentTab('dashboard')}>
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-logoPurple via-logoPink to-logoOrange p-0.5 shadow-xs">
+                <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center text-logoNavy font-black font-display text-xs sm:text-sm">
+                  E+
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="flex items-center space-x-1.5">
-                <span className="font-display font-black text-xl text-logoNavy tracking-tight">Escreva+</span>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 bg-purple-100 text-logoPurple rounded-full border border-purple-200">
+              <div className="flex items-center space-x-1">
+                <span className="font-display font-black text-base text-logoNavy tracking-tight">Escreva+</span>
+                <span className="text-[8px] sm:text-[9px] font-extrabold uppercase px-1.5 py-0.5 bg-purple-100 text-logoPurple rounded-md border border-purple-200 hidden xs:inline">
                   Pedagógico
                 </span>
               </div>
-              <p className="text-[11px] font-bold text-slate-500 hidden sm:block">
-                Intervenção e Fichas para Redação BNCC
-              </p>
             </div>
+
+            {/* NAVEGAÇÃO SUPERIOR: ABAS COM ROLAGEM HORIZONTAL NO MOBILE */}
+            <nav className="flex items-center space-x-1 sm:space-x-1.5 overflow-x-auto scrollbar-none py-0.5 px-0.5 max-w-full shrink">
+              <button
+                onClick={() => setCurrentTab('dashboard')}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
+                  currentTab === 'dashboard' ? 'bg-slate-900 text-amber-300 font-extrabold shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Turma</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('diagnostic')}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
+                  currentTab === 'diagnostic' ? 'bg-indigo-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Novo Aluno</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('trail')}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
+                  currentTab === 'trail' ? 'bg-purple-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>Trilha</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('alfabetizacao')}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
+                  currentTab === 'alfabetizacao' ? 'bg-pink-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Palette className="w-3.5 h-3.5 text-yellow-300" />
+                <span className="whitespace-nowrap">Alfabetização</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('themes')}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
+                  currentTab === 'themes' ? 'bg-emerald-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span className="whitespace-nowrap">Temas</span>
+              </button>
+
+              <button
+                onClick={() => setCurrentTab('library')}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
+                  currentTab === 'library' ? 'bg-amber-500 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span className="whitespace-nowrap">Banco ({allActivities.length})</span>
+              </button>
+
+              <button
+                onClick={() => setShowTutorialModal(true)}
+                className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-800 text-slate-100 hover:bg-slate-900 shadow-xs transition flex items-center space-x-1 shrink-0 cursor-pointer"
+                title="Abrir Tutorial e Guia Pedagógico"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
+                <span>Tutorial</span>
+              </button>
+            </nav>
+
           </div>
 
-          {/* SELECTOR RÁPIDO DE ALUNO */}
-          {students.length > 0 && (
-            <div className="hidden lg:flex items-center space-x-2 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200">
-              <span className="text-xs font-extrabold text-slate-500 pl-2">Aluno Ativo:</span>
-              <select
-                value={selectedStudentId}
-                onChange={(e) => {
-                  setSelectedStudentId(e.target.value);
-                  setCurrentTab('trail');
-                }}
-                className="bg-white text-xs font-extrabold text-slate-900 border border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-logoPurple shadow-xs cursor-pointer"
-              >
-                {students.map((s) => (
-                  <option key={s.id} value={s.id} className="bg-white text-slate-900 font-bold">
-                    {s.name} ({s.grade})
-                  </option>
-                ))}
-              </select>
-              {activeStudent && (
-                <button
-                  onClick={() => handleDeleteStudent(activeStudent.id, activeStudent.name)}
-                  className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer flex items-center justify-center"
-                  title={`Excluir aluno ${activeStudent.name}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+          {/* LINHA 2 (DE BAIXO): SELETOR DE ALUNO + BOTOES GERAR FICHA E RELATÓRIO PAIS/DIREÇÃO */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-0.5">
+            
+            {/* CAMPO DE SELEÇÃO DO ALUNO */}
+            <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto justify-between sm:justify-start">
+              <span className="text-xs font-extrabold text-slate-600 pl-1 shrink-0">Aluno Ativo:</span>
+              {students.length > 0 ? (
+                <div className="flex items-center space-x-1 flex-1 sm:flex-initial">
+                  <select
+                    value={selectedStudentId}
+                    onChange={(e) => {
+                      setSelectedStudentId(e.target.value);
+                      setCurrentTab('trail');
+                    }}
+                    className="bg-white text-xs font-extrabold text-slate-900 border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-logoPurple shadow-xs cursor-pointer w-full sm:w-auto max-w-[200px] sm:max-w-xs truncate"
+                  >
+                    {students.map((s) => (
+                      <option key={s.id} value={s.id} className="bg-white text-slate-900 font-bold">
+                        {s.name} ({s.grade})
+                      </option>
+                    ))}
+                  </select>
+                  {activeStudent && (
+                    <button
+                      onClick={() => handleDeleteStudent(activeStudent.id, activeStudent.name)}
+                      className="p-1 text-rose-600 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer shrink-0"
+                      title={`Excluir aluno ${activeStudent.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <span className="text-xs text-slate-400 font-bold px-2 py-0.5">Nenhum aluno cadastrado</span>
               )}
             </div>
-          )}
 
-          {/* BOTÕES DE NAVEGAÇÃO E AÇÕES */}
-          <nav className="flex items-center space-x-1 sm:space-x-2">
-            <button
-              onClick={() => setShowParentReportModal(true)}
-              className="px-3 py-2 text-xs sm:text-sm font-black rounded-xl bg-indigo-600 hover:bg-indigo-700 text-slate-950 shadow-sm transition flex items-center space-x-1.5 cursor-pointer"
-              title="Gerar Relatório de Evolução para Pais e Direção"
-            >
-              <FileText className="w-4 h-4 text-slate-950" />
-              <span className="hidden sm:inline">Relatório Pais/Direção</span>
-            </button>
+            {/* BOTÕES DE AÇÃO NA LINHA DE BAIXO */}
+            <div className="flex items-center space-x-2 w-full sm:w-auto">
+              <button
+                onClick={() => setShowGeneratorModal(true)}
+                className="flex-1 sm:flex-initial justify-center px-3 py-1.5 text-xs font-black rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
+              >
+                <PlusCircle className="w-3.5 h-3.5 text-slate-950" />
+                <span className="whitespace-nowrap">Gerar Ficha</span>
+              </button>
 
-            <button
-              onClick={() => setShowGeneratorModal(true)}
-              className="px-3 py-2 text-xs sm:text-sm font-black rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 shadow-sm transition flex items-center space-x-1.5 cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4 text-slate-950" />
-              <span className="hidden md:inline">Gerar Ficha</span>
-            </button>
+              <button
+                onClick={() => setShowParentReportModal(true)}
+                className="flex-1 sm:flex-initial justify-center px-3 py-1.5 text-xs font-black rounded-xl bg-indigo-600 hover:bg-indigo-700 text-slate-950 shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
+                title="Gerar Relatório de Evolução para Pais e Direção"
+              >
+                <FileText className="w-3.5 h-3.5 text-slate-950" />
+                <span className="whitespace-nowrap">Relatório Pais/Direção</span>
+              </button>
+            </div>
 
-            <button
-              onClick={() => setCurrentTab('dashboard')}
-              className={`px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${
-                currentTab === 'dashboard' ? 'bg-slate-900 text-amber-300 font-extrabold shadow-md' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              <span className="hidden sm:inline">Turma</span>
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('diagnostic')}
-              className={`px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${
-                currentTab === 'diagnostic' ? 'bg-indigo-600 text-slate-950 font-black shadow-md' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Plus className="w-4 h-4" />
-              <span>Novo Aluno</span>
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('trail')}
-              className={`px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${
-                currentTab === 'trail' ? 'bg-purple-600 text-slate-950 font-black shadow-md' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Zap className="w-4 h-4" />
-              <span>Trilha</span>
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('themes')}
-              className={`px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${
-                currentTab === 'themes' ? 'bg-emerald-600 text-slate-950 shadow-md font-black' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <PenTool className={`w-4 h-4 ${currentTab === 'themes' ? 'text-slate-950' : 'text-emerald-600'}`} />
-              <span>Temas de Redação</span>
-            </button>
-
-            <button
-              onClick={() => setCurrentTab('library')}
-              className={`px-3 py-2 text-xs sm:text-sm font-bold rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${
-                currentTab === 'library' ? 'bg-amber-500 text-slate-950 font-black shadow-md' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <BookOpen className="w-4 h-4" />
-              <span className="hidden md:inline">Banco Fichas ({allActivities.length})</span>
-            </button>
-          </nav>
+          </div>
 
         </div>
       </header>
 
       {/* CONTEÚDO PRINCIPAL */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
 
         {/* TAB 1: DASHBOARD DA TURMA */}
         {currentTab === 'dashboard' && (
@@ -1026,10 +1122,10 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   Gere fichas pedagógicas personalizadas, imprima em folha A4 limpa e acompanhe a evolução de cada aluno com substituição adaptativa em um banco de 50 modelos por eixo.
                 </p>
 
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row flex-wrap gap-2 sm:gap-3">
                   <button
                     onClick={() => setShowParentReportModal(true)}
-                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-sm rounded-xl transition shadow-md flex items-center space-x-2 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center space-x-2 cursor-pointer"
                   >
                     <FileText className="w-4 h-4 text-slate-950" />
                     <span>📄 Relatório Pais & Direção</span>
@@ -1037,7 +1133,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                   <button
                     onClick={() => setShowGeneratorModal(true)}
-                    className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 font-black text-slate-950 text-sm rounded-xl transition shadow-md flex items-center space-x-2 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 font-black text-slate-950 text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center space-x-2 cursor-pointer"
                   >
                     <PlusCircle className="w-4 h-4 text-slate-950" />
                     <span>Gerar Nova Ficha de Exercício</span>
@@ -1045,7 +1141,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                   <button
                     onClick={() => setCurrentTab('diagnostic')}
-                    className="px-5 py-2.5 bg-purple-600 hover:bg-purple-700 font-black text-slate-950 text-sm rounded-xl transition shadow-md flex items-center space-x-2 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-purple-600 hover:bg-purple-700 font-black text-slate-950 text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center space-x-2 cursor-pointer"
                   >
                     <Plus className="w-4 h-4 text-slate-950" />
                     <span>Mapear Novo Aluno</span>
@@ -1053,7 +1149,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                   <button
                     onClick={() => setShowTutorialModal(true)}
-                    className="px-4 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs rounded-xl transition shadow-sm flex items-center space-x-1.5 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center space-x-1.5 cursor-pointer"
                   >
                     <Play className="w-3.5 h-3.5 text-slate-900" />
                     <span>Ver Tutorial</span>
@@ -1061,7 +1157,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                   <button
                     onClick={handleResetData}
-                    className="px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-700 font-extrabold text-xs rounded-xl transition border border-emerald-300 shadow-sm flex items-center space-x-1.5 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-700 font-extrabold text-xs sm:text-sm rounded-xl transition border border-emerald-300 shadow-xs flex items-center space-x-1.5 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Restaurar Exemplo</span>
@@ -1262,16 +1358,16 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 <button
                   type="button"
                   onClick={() => setCurrentTab('dashboard')}
-                  className="px-5 py-2.5 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-extrabold rounded-xl border border-emerald-300 transition cursor-pointer"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold rounded-xl border border-slate-300 transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-gradient-to-r from-logoPurple to-logoPink text-white text-xs font-extrabold rounded-xl shadow-md hover:opacity-90 transition flex items-center space-x-1.5 cursor-pointer"
+                  className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-black rounded-xl shadow-md transition flex items-center space-x-1.5 cursor-pointer border border-amber-400/30"
                 >
                   <span>Gerar Trilha Inicial</span>
-                  <ChevronRight className="w-4 h-4 text-white" />
+                  <ChevronRight className="w-4 h-4 text-amber-300" />
                 </button>
               </div>
             </form>
@@ -1280,6 +1376,25 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         )}
 
         {/* TAB 3: TRILHA DO ALUNO */}
+        {currentTab === 'trail' && !activeStudent && (
+          <div className="bg-white border border-slate-200 p-8 sm:p-12 text-center rounded-none space-y-4 shadow-sm">
+            <div className="w-16 h-16 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center mx-auto">
+              <UserPlus className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Nenhum Aluno Mapeado</h3>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+              Você ainda não possui alunos cadastrados. Mapeie um novo aluno para gerar a Trilha Adaptativa de Intervenção Pedagógica.
+            </p>
+            <button
+              onClick={() => setCurrentTab('diagnostic')}
+              className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition inline-flex items-center space-x-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4 text-slate-950" />
+              <span>Mapear Primeiro Aluno</span>
+            </button>
+          </div>
+        )}
+
         {currentTab === 'trail' && activeStudent && (
           <div className="space-y-6">
             
@@ -1299,25 +1414,25 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setShowParentReportModal(true)}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
                 >
-                  <FileText className="w-4 h-4 text-white" />
+                  <FileText className="w-4 h-4 text-slate-950" />
                   <span>📄 Relatório Pais & Direção</span>
                 </button>
 
                 <button
                   onClick={() => setShowGeneratorModal(true)}
-                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
                 >
-                  <PlusCircle className="w-4 h-4 text-white" />
+                  <PlusCircle className="w-4 h-4 text-slate-950" />
                   <span>Gerar Nova Ficha</span>
                 </button>
 
                 <button
                   onClick={() => handleOpenPrintPreview(selectedPrintActivityId)}
-                  className="px-4 py-2 bg-gradient-to-r from-logoCyan to-logoBlue text-white text-xs font-extrabold rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-300 font-black text-xs rounded-xl border border-amber-400/30 transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
                 >
-                  <Printer className="w-4 h-4 text-white" />
+                  <Printer className="w-4 h-4 text-amber-300" />
                   <span>Visualizar Ficha para Impressão A4</span>
                 </button>
 
@@ -1453,6 +1568,18 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             </div>
 
           </div>
+        )}
+
+        {/* TAB 3: TRILHA LÚDICA DE ALFABETIZAÇÃO */}
+        {currentTab === 'alfabetizacao' && (
+          <LiteracyTrailView
+            activeStudent={activeStudent}
+            onAddToStudentTrail={(actId) => {
+              addActivityToStudentTrail(actId);
+              notify('Atividade de Alfabetização adicionada à Trilha do Aluno!');
+            }}
+            onOpenPrintModal={(act) => setLiteracyPrintActivity(act)}
+          />
         )}
 
         {/* TAB 4: BANCO DE FICHAS */}
@@ -1749,20 +1876,39 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-6">
             
-            <div className="flex items-center justify-between border-b pb-4">
+            <div className="flex flex-wrap items-center justify-between border-b pb-4 gap-3">
               <div>
                 <span className="text-[10px] font-black uppercase text-logoCyan">Visualização para Impressão A4</span>
                 <h3 className="font-display text-xl font-black text-logoNavy">
                   Ficha Pedagógica: {printActivity.title}
                 </h3>
               </div>
-              <button onClick={() => setShowPrintModal(false)} className="p-2 text-emerald-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 rounded-xl border border-emerald-300 cursor-pointer">
-                <X className="w-6 h-6" />
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Font Case Selector */}
+                <div className="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl text-xs font-bold text-white border border-slate-700">
+                  <Type className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="text-[10px] uppercase text-slate-300 font-extrabold hidden sm:inline">Fonte:</span>
+                  <select
+                    value={fontCase}
+                    onChange={(e) => setFontCase(e.target.value as 'default' | 'uppercase' | 'lowercase')}
+                    className="bg-transparent text-amber-300 font-bold text-xs border-none focus:outline-none cursor-pointer"
+                  >
+                    <option value="default" className="bg-slate-900 text-white">Padrão da Língua Portuguesa</option>
+                    <option value="uppercase" className="bg-slate-900 text-white">Apenas Maiúsculas (Caixa Alta)</option>
+                    <option value="lowercase" className="bg-slate-900 text-white">Somente Minúsculas</option>
+                  </select>
+                </div>
+
+                <button onClick={() => setShowPrintModal(false)} className="p-2 text-emerald-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 rounded-xl border border-emerald-300 cursor-pointer">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
             </div>
 
             {/* CARTA DE EXERCÍCIO COM ESTILO A4 REFORÇADO */}
-            <div id="printable-a4-sheet" className="p-6 sm:p-8 bg-white border-2 border-slate-900 rounded-2xl space-y-5 text-slate-900 shadow-inner max-w-3xl mx-auto print:max-w-none print:border-none print:shadow-none print:p-0">
+            <div id="printable-a4-sheet" className={`p-6 sm:p-8 bg-white border-2 border-slate-900 rounded-2xl space-y-5 text-slate-900 shadow-inner max-w-3xl mx-auto print:max-w-none print:border-none print:shadow-none print:p-0 ${
+              fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
+            }`}>
               <div className="border-b-2 border-slate-900 pb-3 space-y-2">
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1 min-w-0">
@@ -2039,6 +2185,16 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             </div>
           </div>
         </div>
+      )}
+
+      {/* MODAL DE IMPRESSÃO LÚDICA DE ALFABETIZAÇÃO */}
+      {literacyPrintActivity && (
+        <LiteracyPrintModal
+          activity={literacyPrintActivity}
+          studentName={activeStudent?.name || '_______________________'}
+          studentGrade={activeStudent?.grade || '1º Ano EF / Alfabetização'}
+          onClose={() => setLiteracyPrintActivity(null)}
+        />
       )}
 
     </div>
