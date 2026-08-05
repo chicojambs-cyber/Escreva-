@@ -38,6 +38,15 @@ import { ParentReportModal } from './components/ParentReportModal';
 import { TextThemeGeneratorView } from './components/TextThemeGeneratorView';
 import { LiteracyTrailView } from './components/LiteracyTrailView';
 import { LiteracyPrintModal } from './components/LiteracyPrintModal';
+import { PwaInstallBanner } from './components/PwaInstallBanner';
+import { 
+  subscribeToStudents, 
+  subscribeToCustomActivities, 
+  saveStudentToFirestore, 
+  deleteStudentFromFirestore, 
+  saveCustomActivityToFirestore,
+  seedInitialStudentsIfEmpty 
+} from './lib/firebase';
 import { LiteracyActivity } from './data/literacyData';
 import { printElement, exportToPDF, exportToDoc } from './utils/exportUtils';
 
@@ -357,7 +366,7 @@ export default function App() {
     }
   });
 
-  // Salvar no LocalStorage quando mudar
+  // Salvar no LocalStorage e Firebase quando mudar
   useEffect(() => {
     try {
       localStorage.setItem('escreva_plus_custom_acts', JSON.stringify(customActivities));
@@ -369,6 +378,31 @@ export default function App() {
       localStorage.setItem('escreva_plus_students', JSON.stringify(students));
     } catch (e) {}
   }, [students]);
+
+  // Sincronização em Tempo Real com o Firebase Firestore (Multi-dispositivos e PWA)
+  useEffect(() => {
+    // Semente inicial no Firebase caso o banco de dados em nuvem esteja vazio
+    seedInitialStudentsIfEmpty(INITIAL_STUDENTS);
+
+    // Escuta alterações em tempo real na coleção de alunos
+    const unsubStudents = subscribeToStudents((cloudStudents) => {
+      if (cloudStudents && cloudStudents.length > 0) {
+        setStudents(cloudStudents);
+      }
+    });
+
+    // Escuta alterações em tempo real nas atividades customizadas
+    const unsubActivities = subscribeToCustomActivities((cloudActivities) => {
+      if (cloudActivities && cloudActivities.length > 0) {
+        setCustomActivities(cloudActivities);
+      }
+    });
+
+    return () => {
+      unsubStudents();
+      unsubActivities();
+    };
+  }, []);
 
   // Navegação de Abas
   const [currentTab, setCurrentTab] = useState<'dashboard' | 'diagnostic' | 'trail' | 'alfabetizacao' | 'library' | 'themes'>('dashboard');
@@ -599,6 +633,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     };
 
     setCustomActivities((prev) => [newAct, ...prev]);
+    saveCustomActivityToFirestore(newAct);
     setShowGeneratorModal(false);
     setGenForm({
       title: '',
@@ -649,13 +684,15 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
     setStudents((prev) => prev.map((s) => {
       if (s.id !== activeStudent.id) return s;
-      return {
+      const updated = {
         ...s,
         trail: [
           ...s.trail,
-          { activityId, status: 'active', score: null }
+          { activityId, status: 'active' as const, score: null }
         ]
       };
+      saveStudentToFirestore(updated);
+      return updated;
     }));
 
     notify(` Ficha adicionada com sucesso à Trilha de ${activeStudent.name}!`);
@@ -727,6 +764,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     };
 
     setStudents((prev) => [newStudent, ...prev]);
+    saveStudentToFirestore(newStudent);
     setSelectedStudentId(newId);
     setNewStudentForm({ name: '', grade: '3º Ano EF', targetLevel: 'Frases Completas e Coesão', currentSyntax: 'Bloqueado (Palavras Soltas)', currentCohesion: 'Bloqueado' });
     setCurrentTab('trail');
@@ -743,6 +781,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     const { id: studentId, name: studentName } = deleteConfirmStudent;
     const updated = students.filter((s) => s.id !== studentId);
     setStudents(updated);
+    deleteStudentFromFirestore(studentId);
     if (selectedStudentId === studentId) {
       setSelectedStudentId(updated[0]?.id || '');
     }
@@ -826,7 +865,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         }
       }
 
-      return { ...s, trail: updatedTrail };
+      const updatedStudent = { ...s, trail: updatedTrail };
+      saveStudentToFirestore(updatedStudent);
+      return updatedStudent;
     }));
 
     setEvaluationModal(null);
@@ -951,18 +992,26 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 overflow-hidden">
             
             {/* BRANDING LOGO */}
-            <div className="flex items-center space-x-2 cursor-pointer shrink-0" onClick={() => setCurrentTab('dashboard')}>
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-logoPurple via-logoPink to-logoOrange p-0.5 shadow-xs">
-                <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center text-logoNavy font-black font-display text-xs sm:text-sm">
-                  E+
+            <div className="flex items-center space-x-2 shrink-0">
+              <div 
+                className="flex items-center space-x-2 cursor-pointer" 
+                onClick={() => setCurrentTab('dashboard')}
+              >
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-logoPurple via-logoPink to-logoOrange p-0.5 shadow-xs">
+                  <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center text-logoNavy font-black font-display text-xs sm:text-sm">
+                    E+
+                  </div>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <span className="font-display font-black text-base text-logoNavy tracking-tight">Escreva+</span>
+                  <span className="text-[8px] sm:text-[9px] font-extrabold uppercase px-1.5 py-0.5 bg-purple-100 text-logoPurple rounded-md border border-purple-200 hidden xs:inline">
+                    Pedagógico
+                  </span>
                 </div>
               </div>
-              <div className="flex items-center space-x-1">
-                <span className="font-display font-black text-base text-logoNavy tracking-tight">Escreva+</span>
-                <span className="text-[8px] sm:text-[9px] font-extrabold uppercase px-1.5 py-0.5 bg-purple-100 text-logoPurple rounded-md border border-purple-200 hidden xs:inline">
-                  Pedagógico
-                </span>
-              </div>
+
+              {/* PWA INSTALL & CLOUD SYNC BANNER */}
+              <PwaInstallBanner />
             </div>
 
             {/* NAVEGAÇÃO SUPERIOR: ABAS COM ROLAGEM HORIZONTAL NO MOBILE */}

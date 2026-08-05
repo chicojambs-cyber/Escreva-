@@ -1,0 +1,26 @@
+{
+  "short_name": "Escreva+",
+  "name": "Plataforma Escreva+ | Intervenção Textual e Alfabetização BNCC",
+  "description": "Aplicativo de intervenção pedagógica, trilhas de aprendizagem e gerador de fichas A4 com sincronização em tempo real.",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "display": "standalone",
+  "orientation": "any",
+  "scope": "/",
+  "categories": ["education", "productivity"]
+}

@@ -1,0 +1,36 @@
+{
+  "entities": {
+    "students": {
+      "title": "Students",
+      "description": "Alunos cadastrados com trilhas e diagnósticos alinhados à BNCC",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "grade": { "type": "string" },
+        "targetLevel": { "type": "string" },
+        "axisLevels": { "type": "object" },
+        "trail": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "custom_activities": {
+      "title": "Custom Activities",
+      "description": "Atividades pedagógicas personalizadas criadas na plataforma",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "axis": { "type": "string" },
+        "level": { "type": "string" },
+        "bncc": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "instruction": { "type": "string" },
+        "sampleContent": { "type": "array" },
+        "rubric": { "type": "array" }
+      },
+      "required": ["id", "title"]
+    }
+  }
+}
