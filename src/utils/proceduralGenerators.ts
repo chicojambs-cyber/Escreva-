@@ -1,4 +1,5 @@
 import { Activity, CompetenceAxisId, ActivityDifficulty, GradeLevel } from '../types';
+import { getPsychogenesisSubHypothesisById, PSYCHOGENESIS_SUB_HYPOTHESES } from '../data/psychogenesisData';
 
 export interface GeneratedThemeData {
   title: string;
@@ -449,31 +450,144 @@ const AXIS_TEMATIC_BANKS: Record<CompetenceAxisId, {
   }
 };
 
+// Exercise templates by axis
+const EXERCISE_TEMPLATES: Record<CompetenceAxisId, string[]> = {
+  letramento: [
+    'Leia a lista de palavras em voz alta marcando cada sílaba com palmas: [BOLA, SAPO, MALA, DADO, PIPOCA].',
+    'Complete a vogal ou consoante faltante: [ _ O L A ] • [ S _ P O ] • [ M _ L A ] • [ C _ S A ].',
+    'Desenhe um objeto do seu cotidiano que comece com a mesma sílaba inicial de BOCA.',
+    'Encontre e circule as palavras que rimam no quadro: [GATO / RATO / BOLO / MOTO].',
+    'Escreva a palavra completa correspondente à figura sorteada usando letras de imprensa.',
+    'Ordene as sílabas embaralhadas para formar a palavra correta: [PA - TE - CA] ➔ ______.',
+    'Sublinhe a primeira e a última letra de cada palavra apresentada no enunciado.',
+    'Separe as palavras em sílabas usando hífens: [BONECA ➔ BO-NE-CA].',
+    'Escreva duas palavras que comecem com a mesma sílaba de PATO.',
+    'Ligue a figura ao seu nome correspondente e leia o texto com atenção.',
+    'Identifique no texto as 3 palavras que possuem o maior número de sílabas.',
+    'Escreva o nome de 3 colegas da sala organizando em ordem alfabética.'
+  ],
+  sintaxe: [
+    'Ordene as palavras bagunçadas para construir uma frase com sentido completo: [futebol / jogou / Pedro / no parque].',
+    'Sublinhe o verbo (a ação principal) na seguinte oração: "Mariana leu um livro interessante na biblioteca".',
+    'Crie uma frase no tempo passado usando a palavra chave sorteada.',
+    'Complete a lacuna com a ação adequada: "O aluno ________ a lição de casa no caderno".',
+    'Transforme a palavra solta [CACHORRO] em uma frase completa contendo Sujeito + Verbo + Local.',
+    'Corrija a frase que está faltando sentido: "Menino bola rua jogou".',
+    'Escreva uma frase afirmativa e depois transforme em uma frase interrogativa.',
+    'Identifique quem é o sujeito e qual é a ação na frase: "A professora explicou a matéria com carinho".',
+    'Amplie a frase adicionando uma informação de tempo (Quando?): "Lucas viajou com a família".',
+    'Junte as duas frases simples em uma única frase completa usando a palavra E.',
+    'Crie uma frase exclamativa demonstrando admiração sobre um passeio na escola.',
+    'Substitua o verbo da frase por uma ação mais precisa e expressiva.'
+  ],
+  coesao: [
+    'Complete o espaço em branco escolhendo o conectivo correto: [E | MAS | PORQUE] ➔ "Queria jogar bola, _____ começou a chover".',
+    'Reescreva o trecho eliminando a repetição do nome próprio pelo pronome ELE ou ELA.',
+    'Ligue os dois parágrafos usando uma expressão de transição temporal: [Depois, Em seguida, Por fim].',
+    'Substitua a palavra repetida no texto por um sinônimo ou pronome equivalente.',
+    'Escolha a conjunção que expressa causa: "Mariana tirou nota alta ________ estudou com dedicação".',
+    'Organize as 3 frases do quadro para formar um parágrafo contínuo e bem estruturado.',
+    'Elimine os viciosos "E aí..." e "Aí depois..." substituindo por pontuação e conectivos formais.',
+    'Classifique a ideia do conectivo sublinhado: ( ) Adição  ( ) Oposição  ( ) Explicação.',
+    'Complete a frase com uma explicação lógica usando o conector PORQUE.',
+    'Reescreva a frase usando o pronome ELES no lugar de "O Pedro e o Lucas".',
+    'Conecte as ideias opostas usando o conector ENTRETANTO.',
+    'Crie uma frase demonstrando finalidade com o uso da expressão "PARA QUE".'
+  ],
+  estrutura: [
+    'Identifique e numere os 3 blocos de texto conforme a ordem lógica da narrativa: ( ) Fim, ( ) Começo, ( ) Meio.',
+    'Escreva o primeiro parágrafo de introdução apresentando os personagens e o cenário.',
+    'Crie o parágrafo de desenvolvimento apresentando um conflito ou desafio a ser superado.',
+    'Redija o desfecho da história garantindo uma solução coerente e criativa.',
+    'Marque o recuo de margem (parágrafo) de duas linhas no seu caderno antes de começar a escrever.',
+    'Organize o texto informativo em 3 seções temáticas claras.',
+    'Crie um título impactante e centralizado na linha superior da sua folha de resposta.',
+    'Verifique se cada parágrafo possui pelo menos 2 a 3 frases completas encadeadas.',
+    'Resuma o conflito principal da história em apenas duas linhas concisas.',
+    'Verifique a transição harmoniosa entre o segundo e o terceiro parágrafo do seu texto.',
+    'Crie um subtítulo explicativo para a segunda parte do texto.',
+    'Escreva uma introdução atraente que desperte a curiosidade imediata do leitor.'
+  ],
+  pontuacao: [
+    'Coloque o ponto final (.), ponto de interrogação (?) ou exclamação (!) ao final das frases.',
+    'Insira as vírgulas necessárias na lista de itens: "Comprei lápis borracha caderno e tesoura".',
+    'Pontue o diálogo entre os personagens inserindo DOIS-PONTOS (:) e TRAVESSÃO (—).',
+    'Reescreva a frase corrigindo a ausência de pontuação no início e término.',
+    'Sublinhe os travessões que indicam a fala direta dos personagens no texto.',
+    'Identifique onde a leitura pede uma pausa curta e coloque a vírgula correspondente.',
+    'Transforme a frase declarativa em uma pergunta bem pontuada.',
+    'Insira ponto e vírgula ou vírgula separando a explicação do contexto.',
+    'Corrija o parágrafo adicionando os 3 pontos finais que foram esquecidos.',
+    'Crie uma frase exclamativa e uma interrogativa sobre a ilustração apresentada.',
+    'Justifique o uso dos dois-pontos na terceira linha do texto lido.',
+    'Separe os elementos da enumeração usando vírgula e a conjunção E ao final.'
+  ],
+  vocabulario: [
+    'Substitua a palavra genérica em destaque por um sinônimo mais rico e elegante.',
+    'Complete os espaços usando M ou N respeitando a regra: (M antes de P e B).',
+    'Identifique os 3 erros ortográficos no texto e escreva as palavras corretas.',
+    'Associe cada palavra ao seu significado/definição no dicionário pedagógico.',
+    'Crie 3 adjetivos interessantes para caracterizar o herói da aventura.',
+    'Substitua a palavra "FALOU" por um verbo de elocução mais preciso: [gritou, murmurou, afirmou].',
+    'Encontre o antônimo das seguintes palavras: [RÁPIDO ➔ ____] • [FORTE ➔ ____].',
+    'Preencha as lacunas com S ou Z observando a escrita correta.',
+    'Substitua os termos repetidos por variações vocabulares do banco de palavras.',
+    'Escreva um pequeno dicionário com 3 palavras novas aprendidas na leitura do texto.',
+    'Encontre as palavras com H inicial e circule cada uma delas no texto.',
+    'Classifique as palavras do quadro quanto ao acento tônico.'
+  ],
+  genero: [
+    'Preencha a manchete e o olho da notícia seguindo a estrutura do gênero jornalístico.',
+    'Escreva a lista de ingredientes com quantidades e o modo de preparo de uma receita.',
+    'Monte uma carta/bilhete respeitando a saudação inicial, mensagem, despedida e assinatura.',
+    'Crie um poema de 2 estrofes utilizando rimas nos versos finais.',
+    'Redija a introdução de uma resenha de livro apresentando sua opinião sincera.',
+    'Monte um convite de aniversário preenchendo: Quem convida, Data, Horário e Local.',
+    'Identifique o objetivo principal e o público-alvo do texto lido.',
+    'Escreva uma fábula curta contendo uma lição de moral ao final.',
+    'Crie uma tirinha/história em quadrinhos com balões de fala e onomatopeias.',
+    'Construa um texto instrucional ensinando as regras de um jogo novo.',
+    'Identifique a linguagem formal ou informal utilizada no exemplar do gênero.',
+    'Redija um e-mail de agradecimento respeitando a estrutura do gênero digital.'
+  ]
+};
+
 export function generateInfiniteInterventionActivity(
   axisId: CompetenceAxisId = 'sintaxe',
   difficulty: ActivityDifficulty = 'Intermediário',
-  grade: GradeLevel = '4º ano'
+  grade: GradeLevel = '4º ano',
+  exerciseCount: number = 5
 ): Activity {
   const bank = AXIS_TEMATIC_BANKS[axisId] || AXIS_TEMATIC_BANKS['sintaxe'];
   const timestamp = Date.now();
   const randomSuffix = Math.floor(Math.random() * 10000);
 
   const titleBase = getRandom(bank.titles);
-  const taskText = getRandom(bank.tasks);
   const teacherInst = getRandom(bank.instructions);
   const critList = getRandom(bank.criteria);
 
+  const pool = EXERCISE_TEMPLATES[axisId] || EXERCISE_TEMPLATES['sintaxe'];
+  const qty = Math.max(1, Math.min(exerciseCount, 12));
+  const generatedExercises: string[] = [];
+
+  for (let i = 0; i < qty; i++) {
+    const templateItem = pool[i % pool.length];
+    generatedExercises.push(`${i + 1}. [Exercício ${i + 1} • Nível ${difficulty}]: ${templateItem}`);
+  }
+
+  const studentTaskFormatted = `Ficha de Exercícios - Nível ${difficulty} (${qty} Questões):\n\n${generatedExercises.join('\n\n')}`;
+
   return {
     id: `act_inf_${axisId}_${timestamp}_${randomSuffix}`,
-    title: `${titleBase} (${difficulty})`,
+    title: `${titleBase} (${qty} Exercícios • ${difficulty})`,
     axisId,
     difficulty,
     type: 'Interativa',
     genre: 'Narrativo',
     gradeLevels: [grade],
-    description: `Ficha de intervenção textual personalizada em ${axisId.toUpperCase()} (Nível ${difficulty} • ${grade}) alinhada à BNCC para aplicação em sala de aula.`,
+    description: `Ficha de intervenção textual personalizada em ${axisId.toUpperCase()} com ${qty} exercícios (${difficulty} • ${grade}) alinhada à BNCC.`,
     teacherInstructions: teacherInst,
-    studentTask: taskText,
+    studentTask: studentTaskFormatted,
     targetLevel: `Consolidação de ${axisId.toUpperCase()} - Nível ${difficulty}`,
     criteria: critList.map((c, idx) => ({
       id: `crit_inf_${timestamp}_${idx}`,
@@ -483,6 +597,20 @@ export function generateInfiniteInterventionActivity(
   };
 }
 
+export function generateExerciseList(axisIdStr: string, difficulty: string = 'Intermediário', count: number = 5): string[] {
+  const normAxis = axisIdStr.toLowerCase() as CompetenceAxisId;
+  const pool = EXERCISE_TEMPLATES[normAxis] || EXERCISE_TEMPLATES['sintaxe'];
+  const qty = Math.max(1, Math.min(count, 15));
+  const exercises: string[] = [];
+
+  for (let i = 0; i < qty; i++) {
+    const templateItem = pool[i % pool.length];
+    exercises.push(`${i + 1}. [${difficulty}]: ${templateItem}`);
+  }
+
+  return exercises;
+}
+
 export function generateSimilarActivity(existingActivity: Activity): Activity {
   return generateInfiniteInterventionActivity(
     existingActivity.axisId,
@@ -490,3 +618,87 @@ export function generateSimilarActivity(existingActivity: Activity): Activity {
     existingActivity.gradeLevels[0] || '3º ano'
   );
 }
+
+export function generatePsychogenesisInterventionActivity(
+  subHypothesisId: string,
+  grade: GradeLevel = '1º ano',
+  count: number = 5
+): Activity {
+  const subInfo = getPsychogenesisSubHypothesisById(subHypothesisId);
+  const timestamp = Date.now();
+  const randomSuffix = Math.floor(Math.random() * 10000);
+  const qty = Math.max(1, Math.min(count, 10));
+
+  const sampleExercises: string[] = [];
+
+  if (subInfo.macroLevel === 'Pré-Silábica') {
+    sampleExercises.push('1. [Diferenciação de Letras e Números]: Pinte de AMARELO as letras e de AZUL os números e símbolos.');
+    sampleExercises.push('2. [Análise Sonora Inicial]: Marque com um X a primeira letra do seu nome e fale em voz alta o som inicial.');
+    sampleExercises.push(`3. [Exemplo da Hipótese - ${subInfo.subTitle}]: Observe a escrita de referência ("${subInfo.practicalExample}") e diga quantas letras foram usadas.`);
+    sampleExercises.push('4. [Avanço para Ponto B]: Monte com o alfabeto móvel a palavra PIPOCA e SUCO sem repetir letras na mesma ordem.');
+    sampleExercises.push('5. [Contagem Sonora]: Bata palmas para cada pedaço (sílaba) falado da palavra BRIGADEIRO (4 palmas).');
+  } else if (subInfo.macroLevel === 'Silábica') {
+    sampleExercises.push('1. [Representação Silábica]: Escreva uma letra para cada sílaba das figuras (ex: BRIGADEIRO -> 4 letras).');
+    sampleExercises.push('2. [Detetive das Vogais]: Qual é a vogal que você ouve em cada sílaba da palavra PIPOCA? (I - O - A).');
+    sampleExercises.push(`3. [Desafio da Hipótese - ${subInfo.subTitle}]: Analise a escrita "${subInfo.practicalExample}". Qual letra de som forte faltou?`);
+    sampleExercises.push('4. [Conflito Cognitivo]: A palavra BIS tem apenas 2 letras. Monte essa palavra usando consoante B + vogal I + S.');
+    sampleExercises.push('5. [Completar com Consoantes]: Preencha as consoantes faltantes na palavra SUCO (S _ C _).');
+  } else if (subInfo.macroLevel === 'Silábica-Alfabética') {
+    sampleExercises.push('1. [Transição de Sílabas]: Complete as sílabas que faltam nas figuras: PA_ _TA (LHA), CA_ _O (CH).');
+    sampleExercises.push('2. [Sílabas Complexas]: Monte as palavras com encontros consonantais: BR-I-GA-DE-I-RO e PR-A-TO.');
+    sampleExercises.push(`3. [Análise de Omissão - ${subInfo.subTitle}]: Na escrita "${subInfo.practicalExample}", qual letra faltou para formar a sílaba completa?`);
+    sampleExercises.push('4. [Troca de Fonemas]: Mude apenas 1 letra na palavra BATO para formar PATO e RATO.');
+    sampleExercises.push('5. [Caça-Palavras Lúdico]: Encontre 4 palavras com sílabas simples e complexas no diagrama do tema.');
+  } else {
+    // Alfabética
+    sampleExercises.push('1. [Ortografia Guia]: Reorganize e corrija as palavras com grafia fonética (ex: "BICADERO" -> BRIGADEIRO).');
+    sampleExercises.push('2. [Uso do S / Z / CH / X]: Complete as lacunas com a letra ortográfica correta em cada frase.');
+    sampleExercises.push(`3. [Consolidação Ortográfica - ${subInfo.subTitle}]: Escreva uma frase completa e bem pontuada contendo as palavras do exemplo ("${subInfo.practicalExample}").`);
+    sampleExercises.push('4. [Pontuação de Parágrafos]: Insira os pontos finais, vírgulas e travessões no pequeno texto narrativo.');
+    sampleExercises.push('5. [Produção Textual Guiada]: Crie um final original para a história garantindo coesão e acentuação correta.');
+  }
+
+  // Ensure exact quantity requested
+  const finalExercises = sampleExercises.slice(0, qty);
+  while (finalExercises.length < qty) {
+    const idx = finalExercises.length + 1;
+    finalExercises.push(`${idx}. [Exercício Extra de Evolução]: Escreva mais uma palavra do campo semântico mantendo a atenção no Ponto B (${subInfo.expectedPointBName}).`);
+  }
+
+  const studentTaskFormatted = `Ficha de Intervenção Psicogênese (${qty} Exercícios):\nObjetivo de Transição: ${subInfo.subTitle} ➔ ${subInfo.expectedPointBName}\n\n${finalExercises.join('\n\n')}`;
+
+  return {
+    id: `act_psy_${subInfo.id}_${timestamp}_${randomSuffix}`,
+    title: `Ficha Psicogênese: ${subInfo.subTitle} ➔ ${subInfo.expectedPointBName}`,
+    axisId: 'letramento',
+    difficulty: subInfo.macroLevel === 'Pré-Silábica' ? 'Aquecimento' : subInfo.macroLevel === 'Silábica' ? 'Básico' : subInfo.macroLevel === 'Silábica-Alfabética' ? 'Intermediário' : 'Avançado',
+    type: 'Interativa',
+    genre: 'Narrativo',
+    gradeLevels: [grade],
+    description: `Ficha diagnóstica e de intervenção pedagógica baseada na Tabela de Psicogênese (Ferreiro & Teberosky). Foco em transitar o aluno de ${subInfo.subTitle} para ${subInfo.expectedPointBName}.`,
+    teacherInstructions: `ORIENTAÇÃO AO PROFESSOR:\n1. Ponto A do Aluno: ${subInfo.subTitle} ("${subInfo.characterization}").\n2. Exemplo Típico de Escrita: ${subInfo.practicalExample}.\n3. Ponto B Esperado (Meta): ${subInfo.expectedPointBName}.\n4. Objetivo Pedagógico: ${subInfo.pedagogicalObjective}\n5. Habilidade BNCC Alvo: ${subInfo.bnccSkills.join(', ')}.`,
+    studentTask: studentTaskFormatted,
+    targetLevel: `Avanço para ${subInfo.expectedPointBName}`,
+    writingHypothesis: subInfo.subTitle,
+    targetWritingHypothesis: subInfo.expectedPointBName,
+    bnccSkillCode: subInfo.bnccSkills[0],
+    criteria: [
+      {
+        id: `crit_psy_${timestamp}_1`,
+        question: `O aluno demonstrou avanço em direção ao Ponto B (${subInfo.expectedPointBName})?`,
+        isCritical: true
+      },
+      {
+        id: `crit_psy_${timestamp}_2`,
+        question: `Superou a limitação característica de ${subInfo.subTitle}?`,
+        isCritical: false
+      },
+      {
+        id: `crit_psy_${timestamp}_3`,
+        question: `Registrou as grafias respeitando a sonoridade e as regras da atividade?`,
+        isCritical: false
+      }
+    ]
+  };
+}
+

@@ -47,6 +47,9 @@ export interface Activity {
   criteria: EvaluationCriterion[];
   isReinforcement?: boolean;
   parentActivityId?: string;
+  writingHypothesis?: string;
+  targetWritingHypothesis?: string;
+  bnccSkillCode?: string;
 }
 
 export type AttemptResultStatus = 'Aprovada' | 'Reprovada' | 'Pendente';
@@ -102,6 +105,9 @@ export interface Student {
   diagnosticDate?: string;
   diagnosticType?: 'Raio-X' | 'Modo Rápido';
   notes?: string;
+  writingHypothesis?: string;
+  targetWritingHypothesis?: string;
+  psychogenesisSubHypothesis?: string;
 }
 
 export interface ClassRoom {

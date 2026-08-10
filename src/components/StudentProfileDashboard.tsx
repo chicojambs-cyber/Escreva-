@@ -135,7 +135,7 @@ export const StudentProfileDashboard: React.FC<StudentProfileDashboardProps> = (
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Bloqueio Principal</p>
               <p className="text-sm font-bold text-amber-300 mt-0.5">
-                Sintaxe Nível {student.axisLevels.sintaxe.current} (Palavras Soltas)
+                Sintaxe Nível {student.axisLevels?.sintaxe?.current ?? 1} (Palavras Soltas)
               </p>
             </div>
             <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />

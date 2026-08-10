@@ -19,7 +19,10 @@ async function startServer() {
         });
       }
 
-      const { studentName, grade, axisName, currentLevel, targetLevel, theme, specificBlock } = req.body;
+      const { studentName, grade, axisName, currentLevel, targetLevel, theme, specificBlock, difficulty, exerciseCount } = req.body;
+
+      const targetDifficulty = difficulty || 'Intermediário';
+      const targetExerciseCount = Number(exerciseCount) || 5;
 
       const ai = new GoogleGenAI({ 
         apiKey,
@@ -35,18 +38,23 @@ Crie uma pílula de intervenção textual de 1 folha A4 para o aluno:
 - Nome do aluno: ${studentName || 'Aluno'}
 - Ano escolar: ${grade || '4º ano'}
 - Eixo de competência: ${axisName || 'Sintaxe e Frase'}
+- Nível de Dificuldade Escolhido: ${targetDifficulty}
+- Quantidade exata de exercícios/questões: ${targetExerciseCount} exercícios numerados
 - Nível Atual: ${currentLevel || 'Palavras Soltas'}
 - Nível Alvo: ${targetLevel || 'Frases Completas'}
 - Tema de interesse: ${theme || 'Animais e Natureza'}
 - Dificuldade / Bloqueio específico: ${specificBlock || 'Escreve apenas substantivos isolados'}
 
+REQUISITO CRÍTICO DE EXERCÍCIOS:
+A propriedade "studentTask" DEVE conter exatamente ${targetExerciseCount} exercícios numerados de 1 a ${targetExerciseCount} com enunciados claros e práticos para o aluno resolver no papel.
+
 Forneça uma resposta estritamente em formato JSON com as seguintes chaves:
 {
   "title": "Título pedagógico e atrativo da atividade",
-  "difficulty": "Aquecimento" | "Básico" | "Intermediário" | "Avançado",
+  "difficulty": "${targetDifficulty}",
   "description": "Breve justificativa pedagógica de 2 linhas",
   "teacherInstructions": "Instruções passo a passo para a professora aplicar em sala sem internet",
-  "studentTask": "O texto exato da atividade para o aluno resolver na folha impresso ou caderno",
+  "studentTask": "Texto contendo exatamente ${targetExerciseCount} exercícios numerados de 1 a ${targetExerciseCount}",
   "targetLevel": "O que o aluno deve alcançar com esta pílula",
   "criteria": [
     { "id": "c1", "question": "Pergunta 1 da checklist de avaliação do professor", "isCritical": true },

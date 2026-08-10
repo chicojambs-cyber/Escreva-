@@ -95,9 +95,11 @@ export const PwaInstallBanner: React.FC = () => {
             </button>
 
             <div className="text-center space-y-2">
-              <div className="w-16 h-16 bg-gradient-to-tr from-indigo-600 to-purple-600 text-white rounded-2xl mx-auto flex items-center justify-center shadow-lg">
-                <Monitor className="w-8 h-8" />
-              </div>
+              <img 
+                src="/logo.png" 
+                alt="Escreva+ Logo" 
+                className="w-20 h-20 mx-auto rounded-2xl shadow-lg border-2 border-indigo-100 object-contain p-1 bg-white" 
+              />
               <h3 className="font-display text-2xl font-black text-slate-900">
                 Instalar Escreva+ no Desktop
               </h3>

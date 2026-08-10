@@ -64,8 +64,8 @@ RESUMO DE DESEMPENHO E APROVEITAMENTO:
 -----------------------------------------------------------
 EVALUAÇÃO POR EIXOS DA BNCC:
 -----------------------------------------------------------
-${Object.entries(student.axisLevels)
-  .map(([axis, level]) => `- ${axis}: ${level}`)
+${Object.entries(student.axisLevels || {})
+  .map(([axis, level]) => `- ${axis}: ${typeof level === 'object' && level !== null ? ((level as any).current || JSON.stringify(level)) : level}`)
   .join('\n')}
 
 -----------------------------------------------------------
@@ -275,8 +275,8 @@ Ciente dos Pais / Responsáveis
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(student.axisLevels).map(([axis, levelText], aIdx) => {
-                      const levelStr = String(levelText || '');
+                    {Object.entries(student.axisLevels || {}).map(([axis, levelText], aIdx) => {
+                      const levelStr = typeof levelText === 'object' && levelText !== null ? `Nível ${(levelText as any).current || 1}` : String(levelText || '');
                       return (
                         <tr key={aIdx} className="border-b border-slate-200 hover:bg-slate-50">
                           <td className="p-2.5 border-r border-slate-200 font-extrabold text-logoNavy">

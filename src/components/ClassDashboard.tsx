@@ -45,7 +45,7 @@ export const ClassDashboard: React.FC<ClassDashboardProps> = ({
 
   // Students needing immediate attention (syntax level 1 or pending reinforcement)
   const attentionStudents = classStudents.filter(
-    (s) => s.axisLevels.sintaxe.current === 1 || s.axisLevels.letramento.current <= 2
+    (s) => (s.axisLevels?.sintaxe?.current ?? 1) === 1 || (s.axisLevels?.letramento?.current ?? 1) <= 2
   );
 
   return (
@@ -191,10 +191,10 @@ export const ClassDashboard: React.FC<ClassDashboardProps> = ({
             </div>
           ) : (
             filteredStudents.map((student) => {
-            const completedCount = student.trail.filter((t) => t.status === 'aprovada').length;
-            const totalCount = student.trail.length;
-            const sintaxeLvl = student.axisLevels.sintaxe.current;
-            const letramentoLvl = student.axisLevels.letramento.current;
+            const completedCount = student.trail?.filter((t) => t.status === 'aprovada').length || 0;
+            const totalCount = student.trail?.length || 0;
+            const sintaxeLvl = student.axisLevels?.sintaxe?.current ?? 1;
+            const letramentoLvl = student.axisLevels?.letramento?.current ?? 1;
 
             return (
               <div
@@ -220,17 +220,32 @@ export const ClassDashboard: React.FC<ClassDashboardProps> = ({
                   </span>
                 </div>
 
-                {/* Progress Mini Grid */}
-                <div className="grid grid-cols-2 gap-2 text-xs">
+                {/* Psychogenesis Writing Hypothesis Badge */}
+                {student.writingHypothesis && (
+                  <div className="bg-purple-950/20 border border-purple-500/30 p-2 sm:p-2.5 rounded-none text-xs font-mono">
+                    <div className="text-[9px] font-black uppercase tracking-wider text-purple-700 flex items-center justify-between">
+                      <span>Psicogênese (Ferreiro)</span>
+                      {student.targetWritingHypothesis && (
+                        <span className="text-emerald-700 font-bold">➔ Meta: {student.targetWritingHypothesis}</span>
+                      )}
+                    </div>
+                    <div className="font-extrabold text-purple-900 text-xs mt-0.5">
+                      Ponto A: {student.writingHypothesis}
+                    </div>
+                  </div>
+                )}
+
+                {/* Progress Mini Grid (BNCC) */}
+                <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                   <div className="bg-slate-50 p-2 sm:p-2.5 rounded-none border border-slate-200">
-                    <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-400 block truncate">Sintaxe &amp; Frase</span>
+                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 block truncate">BNCC Sintaxe</span>
                     <span className="font-bold text-slate-800 text-xs">
                       Nível {sintaxeLvl}/5 {sintaxeLvl === 1 ? '(Bloq.)' : ''}
                     </span>
                   </div>
 
                   <div className="bg-slate-50 p-2 sm:p-2.5 rounded-none border border-slate-200">
-                    <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-400 block truncate">Letramento</span>
+                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 block truncate">BNCC Letramento</span>
                     <span className="font-bold text-slate-800 text-xs">
                       Nível {letramentoLvl}/5
                     </span>

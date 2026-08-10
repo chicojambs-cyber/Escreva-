@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Sparkles, Bot, ArrowRight, Printer, Save, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { Activity, GradeLevel } from '../types';
+import { Sparkles, Bot, ArrowRight, Printer, Save, CheckCircle2, AlertCircle, Loader2, Sliders, Hash } from 'lucide-react';
+import { Activity, GradeLevel, ActivityDifficulty } from '../types';
 import { COMPETENCE_AXES } from '../data/initialData';
 
 interface AIPedagogicalAssistantProps {
@@ -15,6 +15,8 @@ export const AIPedagogicalAssistant: React.FC<AIPedagogicalAssistantProps> = ({
   const [studentName, setStudentName] = useState('Pedro');
   const [grade, setGrade] = useState<GradeLevel>('4º ano');
   const [axisName, setAxisName] = useState('Sintaxe e Frase');
+  const [difficulty, setDifficulty] = useState<ActivityDifficulty>('Intermediário');
+  const [exerciseCount, setExerciseCount] = useState<number>(5);
   const [currentLevel, setCurrentLevel] = useState('Palavras Soltas');
   const [targetLevel, setTargetLevel] = useState('Frases Completas com Sujeito e Verbo');
   const [theme, setTheme] = useState('Futebol e Esportes');
@@ -37,6 +39,8 @@ export const AIPedagogicalAssistant: React.FC<AIPedagogicalAssistantProps> = ({
           studentName,
           grade,
           axisName,
+          difficulty,
+          exerciseCount,
           currentLevel,
           targetLevel,
           theme,
@@ -53,40 +57,45 @@ export const AIPedagogicalAssistant: React.FC<AIPedagogicalAssistantProps> = ({
       const rawAct = data.activity;
       const newActivity: Activity = {
         id: `ai_act_${Date.now()}`,
-        title: rawAct.title || `Atividade de Intervenção (${theme})`,
+        title: rawAct.title || `Atividade de Intervenção: ${theme} (${exerciseCount} Questões)`,
         axisId: 'sintaxe',
-        difficulty: rawAct.difficulty || 'Intermediário',
+        difficulty: (rawAct.difficulty as ActivityDifficulty) || difficulty,
         type: 'Interativa',
         genre: 'Narrativo',
         gradeLevels: [grade],
-        description: rawAct.description || 'Pílula de intervenção gerada por IA pedagógica.',
+        description: rawAct.description || `Pílula de intervenção com ${exerciseCount} exercícios gerada por IA pedagógica.`,
         teacherInstructions: rawAct.teacherInstructions || 'Aplique esta ficha impressa em sala.',
-        studentTask: rawAct.studentTask || 'Complete os exercícios com atenção.',
+        studentTask: rawAct.studentTask || `Exercícios de Intervenção (${exerciseCount} questões sobre ${theme}).`,
         targetLevel: rawAct.targetLevel || targetLevel,
         criteria: rawAct.criteria || [
-          { id: 'c1', question: 'O aluno conseguiu completar com a palavra adequada?', isCritical: true },
-          { id: 'c2', question: 'A escrita está legível?', isCritical: false },
+          { id: 'c1', question: `O aluno resolveu os ${exerciseCount} exercícios com adequação?`, isCritical: true },
+          { id: 'c2', question: 'A escrita e organização na folha estão legíveis?', isCritical: false },
         ],
       };
 
       setGeneratedActivity(newActivity);
     } catch (err: any) {
       console.warn('Backend API indisponível, gerando pílula estática local:', err);
+
+      const generatedTaskLines = Array.from({ length: exerciseCount }, (_, i) => 
+        `${i + 1}. [Exercício ${i + 1} • Nível ${difficulty}]: Observe o tema "${theme}" e escreva a resposta completa exercitando ${axisName}. (Nível ${currentLevel} ➔ ${targetLevel}).`
+      ).join('\n\n');
+
       const fallbackActivity: Activity = {
         id: `ai_act_${Date.now()}`,
-        title: `Pílula de Intervenção: ${theme}`,
+        title: `Pílula de Intervenção: ${theme} (${exerciseCount} Exercícios • ${difficulty})`,
         axisId: 'sintaxe',
-        difficulty: 'Intermediário',
+        difficulty: difficulty,
         type: 'Interativa',
         genre: 'Narrativo',
         gradeLevels: [grade],
-        description: `Ficha de intervenção textual personalizada sobre o tema "${theme}" para transição de ${currentLevel} para ${targetLevel}.`,
-        teacherInstructions: `1. Entregue esta folha ao aluno ${studentName}.\n2. Apresente o desafio sobre ${theme}.\n3. Peça ao aluno para superar o bloqueio (${specificBlock}) escrevendo frases completas com verbo e coesão.`,
-        studentTask: `Desafio de Escrita sobre ${theme}:\n\nObserve o tema "${theme}" e escreva 3 frases completas contendo uma ação (verbo) e pontuação final. Exemplo: "O personagem ENCONTROU o mapa secreto e COMEMOROU."`,
+        description: `Ficha de intervenção textual personalizada sobre "${theme}" contendo ${exerciseCount} exercícios no nível ${difficulty}.`,
+        teacherInstructions: `1. Entregue esta folha ao aluno ${studentName}.\n2. Apresente os ${exerciseCount} exercícios sobre ${theme}.\n3. Peça ao aluno para superar o bloqueio (${specificBlock}) resolvendo cada questão com atenção.`,
+        studentTask: `Ficha de Atividade Prática de ${axisName} - Tema: ${theme} (${exerciseCount} Questões - Nível ${difficulty}):\n\n${generatedTaskLines}`,
         targetLevel: targetLevel,
         criteria: [
-          { id: 'c1', question: `O aluno estruturou frases completas contendo sujeito e verbo sobre ${theme}?`, isCritical: true },
-          { id: 'c2', question: 'Aplicou a pontuação inicial e final em cada frase?', isCritical: false },
+          { id: 'c1', question: `O aluno resolveu as ${exerciseCount} questões com estrutura adequada?`, isCritical: true },
+          { id: 'c2', question: 'Aplicou a pontuação e organização correta nas respostas?', isCritical: false },
           { id: 'c3', question: `Superou a dificuldade apontada (${specificBlock})?`, isCritical: false },
         ],
       };
@@ -183,6 +192,45 @@ export const AIPedagogicalAssistant: React.FC<AIPedagogicalAssistantProps> = ({
                     {a.name}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            {/* Nível de Dificuldade */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1 font-mono flex items-center gap-1">
+                <Sliders className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Nível de Dificuldade</span>
+              </label>
+              <select
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value as ActivityDifficulty)}
+                className="w-full bg-indigo-50/50 border border-indigo-200 rounded-none px-3 py-2 text-xs text-indigo-950 font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              >
+                <option value="Aquecimento">Aquecimento (Iniciante)</option>
+                <option value="Básico">Básico (Essencial)</option>
+                <option value="Intermediário">Intermediário (Padrão)</option>
+                <option value="Avançado">Avançado (Desafio)</option>
+                <option value="Reforço">Reforço Pedagógico</option>
+              </select>
+            </div>
+
+            {/* Quantidade de Exercícios */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1 font-mono flex items-center gap-1">
+                <Hash className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Qtd. de Exercícios</span>
+              </label>
+              <select
+                value={exerciseCount}
+                onChange={(e) => setExerciseCount(Number(e.target.value))}
+                className="w-full bg-indigo-50/50 border border-indigo-200 rounded-none px-3 py-2 text-xs text-indigo-950 font-bold focus:outline-none focus:border-indigo-600 focus:bg-white"
+              >
+                <option value={2}>2 Exercícios (Curto / Rápido)</option>
+                <option value={3}>3 Exercícios (Padrão Pílula)</option>
+                <option value={5}>5 Exercícios (Ficha Completa)</option>
+                <option value={8}>8 Exercícios (Treino Intensivo)</option>
+                <option value={10}>10 Exercícios (Avaliativo)</option>
+                <option value={12}>12 Exercícios (Desafio Máximo)</option>
               </select>
             </div>
 

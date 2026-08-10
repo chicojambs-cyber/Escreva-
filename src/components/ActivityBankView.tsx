@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Activity, CompetenceAxisId, GradeLevel, Student, ActivityDifficulty } from '../types';
 import { COMPETENCE_AXES, INITIAL_ACTIVITIES } from '../data/initialData';
-import { Library, Search, Filter, Printer, Plus, Sparkles, CheckCircle2, UserPlus, RefreshCw } from 'lucide-react';
-import { generateInfiniteInterventionActivity, generateSimilarActivity } from '../utils/proceduralGenerators';
+import { Library, Search, Filter, Printer, Plus, Sparkles, CheckCircle2, UserPlus, RefreshCw, Sliders, Hash, ChevronDown, ChevronUp, Target, Table } from 'lucide-react';
+import { generateInfiniteInterventionActivity, generateSimilarActivity, generatePsychogenesisInterventionActivity } from '../utils/proceduralGenerators';
+import { PSYCHOGENESIS_SUB_HYPOTHESES, getPsychogenesisSubHypothesisById } from '../data/psychogenesisData';
 
 interface ActivityBankViewProps {
   allActivities: Activity[];
@@ -22,6 +23,15 @@ export const ActivityBankView: React.FC<ActivityBankViewProps> = ({
   const [selectedGrade, setSelectedGrade] = useState<string>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [assigningActivity, setAssigningActivity] = useState<Activity | null>(null);
+
+  // New Activity Creation Parameters
+  const [genMode, setGenMode] = useState<'bncc' | 'psychogenesis'>('psychogenesis');
+  const [genPsychogenesisId, setGenPsychogenesisId] = useState<string>('s_sem_valor');
+  const [genAxis, setGenAxis] = useState<CompetenceAxisId>('sintaxe');
+  const [genDifficulty, setGenDifficulty] = useState<ActivityDifficulty>('Intermediário');
+  const [genExerciseCount, setGenExerciseCount] = useState<number>(5);
+  const [genGrade, setGenGrade] = useState<GradeLevel>('1º ano');
+  const [showGenPanel, setShowGenPanel] = useState<boolean>(true);
   
   // Local list allowing procedural infinite generation and replacement
   const [customList, setCustomList] = useState<Activity[]>([]);
@@ -31,14 +41,26 @@ export const ActivityBankView: React.FC<ActivityBankViewProps> = ({
   const activitiesToDisplay = [...customList, ...baseActivities];
 
   const handleGenerateInfiniteNew = () => {
-    const axis = selectedAxis === 'todos' ? 'sintaxe' : selectedAxis;
-    const diff = (selectedDifficulty === 'todos' ? 'Intermediário' : selectedDifficulty) as ActivityDifficulty;
-    const grade = (selectedGrade === 'todos' ? '4º ano' : selectedGrade) as GradeLevel;
-
-    const newAct = generateInfiniteInterventionActivity(axis, diff, grade);
+    let newAct: Activity;
+    if (genMode === 'psychogenesis') {
+      newAct = generatePsychogenesisInterventionActivity(genPsychogenesisId, genGrade, genExerciseCount);
+    } else {
+      newAct = generateInfiniteInterventionActivity(genAxis, genDifficulty, genGrade, genExerciseCount);
+    }
     setCustomList((prev) => [newAct, ...prev]);
-    setNotificationMsg(`✨ Nova atividade "${newAct.title}" gerada com sucesso e adicionada ao topo!`);
+    setNotificationMsg(`✨ Nova ficha "${newAct.title}" gerada com sucesso (${genExerciseCount} exercícios)!`);
     setTimeout(() => setNotificationMsg(null), 4000);
+  };
+
+  const handleGenerateAndPrint = () => {
+    let newAct: Activity;
+    if (genMode === 'psychogenesis') {
+      newAct = generatePsychogenesisInterventionActivity(genPsychogenesisId, genGrade, genExerciseCount);
+    } else {
+      newAct = generateInfiniteInterventionActivity(genAxis, genDifficulty, genGrade, genExerciseCount);
+    }
+    setCustomList((prev) => [newAct, ...prev]);
+    onOpenPrintModal(newAct);
   };
 
   const handleSwapActivity = (act: Activity) => {
@@ -79,13 +101,259 @@ export const ActivityBankView: React.FC<ActivityBankViewProps> = ({
 
           <button
             type="button"
-            onClick={handleGenerateInfiniteNew}
-            className="bg-indigo-600 hover:bg-indigo-500 text-slate-950 font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400 flex items-center gap-2 shadow-md cursor-pointer transition-all shrink-0"
+            onClick={() => setShowGenPanel(!showGenPanel)}
+            className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400 flex items-center gap-2 shadow-md cursor-pointer transition-all shrink-0"
           >
             <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>Gerar Nova Atividade Infinita</span>
+            <span>{showGenPanel ? 'Ocultar Criador de Fichas' : 'Criar Nova Ficha de Atividade'}</span>
+            {showGenPanel ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
           </button>
         </div>
+
+        {/* Dedicated Sheet Creation Builder Panel */}
+        {showGenPanel && (
+          <div className="mt-6 p-4 bg-slate-950 border border-indigo-500/30 rounded-none space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-indigo-400" />
+                <h3 className="text-sm font-black text-white uppercase tracking-wider">
+                  Gerador de Novas Fichas de Intervenção
+                </h3>
+              </div>
+              
+              {/* Generation Mode Switcher */}
+              <div className="flex items-center gap-1.5 bg-slate-900 p-1 border border-slate-700 font-mono text-xs">
+                <button
+                  type="button"
+                  onClick={() => setGenMode('psychogenesis')}
+                  className={`px-3 py-1 font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    genMode === 'psychogenesis'
+                      ? 'bg-purple-600 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Target className="w-3.5 h-3.5" />
+                  <span>Psicogênese da Escrita (Ferreiro)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGenMode('bncc')}
+                  className={`px-3 py-1 font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    genMode === 'bncc'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>Eixos da BNCC</span>
+                </button>
+              </div>
+            </div>
+
+            {genMode === 'psychogenesis' ? (
+              /* PSYCHOGENESIS MODE CONTROLS */
+              <div className="space-y-3 font-mono">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-purple-300 mb-1 flex items-center gap-1">
+                      <Target className="w-3.5 h-3.5 text-purple-400" />
+                      <span>1. Selecione o Nível de Escrita Atual (Ponto A):</span>
+                    </label>
+                    <select
+                      value={genPsychogenesisId}
+                      onChange={(e) => setGenPsychogenesisId(e.target.value)}
+                      className="w-full bg-slate-900 border border-purple-500/60 text-purple-100 text-xs font-bold rounded-none px-3 py-2 focus:outline-none focus:border-purple-300"
+                    >
+                      <optgroup label="1. PRÉ-SILÁBICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Pré-Silábica').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Pré-Silábica: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="2. SILÁBICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Silábica: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="3. SILÁBICA-ALFABÉTICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica-Alfabética').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Silábico-Alfabética: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="4. ALFABÉTICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Alfabética').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Alfabética: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  {/* Quantidade & Ano */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1 flex items-center gap-1">
+                        <Hash className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Qtd. Questões</span>
+                      </label>
+                      <select
+                        value={genExerciseCount}
+                        onChange={(e) => setGenExerciseCount(Number(e.target.value))}
+                        className="w-full bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold rounded-none px-2.5 py-2 focus:outline-none focus:border-emerald-400"
+                      >
+                        <option value={3}>3 Exercícios</option>
+                        <option value={5}>5 Exercícios</option>
+                        <option value={8}>8 Exercícios</option>
+                        <option value={10}>10 Exercícios</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
+                        Ano Escolar
+                      </label>
+                      <select
+                        value={genGrade}
+                        onChange={(e) => setGenGrade(e.target.value as GradeLevel)}
+                        className="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-none px-2.5 py-2 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="1º ano">1º ano</option>
+                        <option value="2º ano">2º ano</option>
+                        <option value="3º ano">3º ano</option>
+                        <option value="4º ano">4º ano</option>
+                        <option value="5º ano">5º ano</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Target Point B Preview Card */}
+                {(() => {
+                  const sub = getPsychogenesisSubHypothesisById(genPsychogenesisId);
+                  return (
+                    <div className="bg-purple-950/40 border border-purple-800/60 p-3 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-purple-200">
+                      <div>
+                        <div className="flex items-center gap-2 text-yellow-300 font-bold text-xs mb-0.5">
+                          <span>Ponto A ({sub.subTitle})</span>
+                          <span>➔</span>
+                          <span className="text-emerald-300">Ponto B Esperado: {sub.expectedPointBName}</span>
+                        </div>
+                        <p className="text-[11px] text-purple-200">{sub.pedagogicalObjective}</p>
+                      </div>
+                      <div className="shrink-0 bg-slate-900 px-2.5 py-1 border border-purple-600/50 text-[10px] text-purple-300 font-mono">
+                        Exemplo: <code className="text-yellow-200 font-bold">{sub.practicalExample}</code>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            ) : (
+              /* BNCC MODE CONTROLS */
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                {/* Eixo BNCC */}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1 font-mono">
+                    1. Eixo da BNCC
+                  </label>
+                  <select
+                    value={genAxis}
+                    onChange={(e) => setGenAxis(e.target.value as CompetenceAxisId)}
+                    className="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-none px-3 py-2 font-mono focus:outline-none focus:border-indigo-500"
+                  >
+                    {COMPETENCE_AXES.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Nível de Dificuldade */}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1 font-mono flex items-center gap-1">
+                    <Sliders className="w-3.5 h-3.5 text-amber-400" />
+                    <span>2. Nível de Dificuldade</span>
+                  </label>
+                  <select
+                    value={genDifficulty}
+                    onChange={(e) => setGenDifficulty(e.target.value as ActivityDifficulty)}
+                    className="w-full bg-slate-900 border border-amber-500/40 text-amber-200 text-xs font-bold rounded-none px-3 py-2 font-mono focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="Aquecimento">Aquecimento (Iniciante)</option>
+                    <option value="Básico">Básico (Essencial)</option>
+                    <option value="Intermediário">Intermediário (Padrão)</option>
+                    <option value="Avançado">Avançado (Desafio)</option>
+                    <option value="Reforço">Reforço Pedagógico</option>
+                  </select>
+                </div>
+
+                {/* Quantidade de Exercícios */}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1 font-mono flex items-center gap-1">
+                    <Hash className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>3. Qtd. de Exercícios</span>
+                  </label>
+                  <select
+                    value={genExerciseCount}
+                    onChange={(e) => setGenExerciseCount(Number(e.target.value))}
+                    className="w-full bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold rounded-none px-3 py-2 font-mono focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value={2}>2 Exercícios (Curto / Rápido)</option>
+                    <option value={3}>3 Exercícios (Padrão Pílula)</option>
+                    <option value={5}>5 Exercícios (Ficha Completa)</option>
+                    <option value={8}>8 Exercícios (Treino Intensivo)</option>
+                    <option value={10}>10 Exercícios (Avaliativo)</option>
+                    <option value={12}>12 Exercícios (Desafio Máximo)</option>
+                  </select>
+                </div>
+
+                {/* Ano Escolar */}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1 font-mono">
+                    4. Ano Escolar
+                  </label>
+                  <select
+                    value={genGrade}
+                    onChange={(e) => setGenGrade(e.target.value as GradeLevel)}
+                    className="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-none px-3 py-2 font-mono focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="1º ano">1º ano</option>
+                    <option value="2º ano">2º ano</option>
+                    <option value="3º ano">3º ano</option>
+                    <option value="4º ano">4º ano</option>
+                    <option value="5º ano">5º ano</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handleGenerateAndPrint}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-slate-600 flex items-center gap-2 shadow-md cursor-pointer transition-all"
+              >
+                <Printer className="w-4 h-4 text-emerald-400" />
+                <span>Imprimir Ficha A4 Directamente</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleGenerateInfiniteNew}
+                className="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-none border border-emerald-400 flex items-center gap-2 shadow-lg cursor-pointer transition-all"
+              >
+                <Plus className="w-4 h-4 text-slate-950" />
+                <span>Gerar Ficha com {genExerciseCount} Exercícios ({genDifficulty})</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Filters Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-4 border-t border-slate-800">

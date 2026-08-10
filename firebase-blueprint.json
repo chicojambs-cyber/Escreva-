@@ -2,13 +2,16 @@
   "entities": {
     "students": {
       "title": "Students",
-      "description": "Alunos cadastrados com trilhas e diagnósticos alinhados à BNCC",
+      "description": "Alunos cadastrados com trilhas e diagnósticos alinhados à BNCC e Psicogênese",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
         "grade": { "type": "string" },
         "targetLevel": { "type": "string" },
+        "writingHypothesis": { "type": "string" },
+        "targetWritingHypothesis": { "type": "string" },
+        "psychogenesisSubHypothesis": { "type": "string" },
         "axisLevels": { "type": "object" },
         "trail": { "type": "array" },
         "updatedAt": { "type": "string" }
@@ -31,6 +34,16 @@
         "rubric": { "type": "array" }
       },
       "required": ["id", "title"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/students/{studentId}": {
+      "schema": "students",
+      "description": "Coleção de alunos individual de cada usuário/professor"
+    },
+    "/users/{userId}/custom_activities/{activityId}": {
+      "schema": "custom_activities",
+      "description": "Atividades personalizadas de cada usuário/professor"
     }
   }
 }

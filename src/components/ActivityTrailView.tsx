@@ -8,6 +8,11 @@ import {
   INITIAL_ACTIVITIES 
 } from '../data/initialData';
 import { 
+  getGamifiedMotivationalPhrase, 
+  getPsychogenesisSubHypothesisById,
+  calculateEvolutionInterval 
+} from '../data/psychogenesisData';
+import { 
   Route, 
   CheckCircle2, 
   Lock, 
@@ -21,7 +26,11 @@ import {
   HelpCircle,
   Award,
   RotateCcw,
-  Trash2
+  Trash2,
+  Zap,
+  Trophy,
+  Flame,
+  Check
 } from 'lucide-react';
 
 interface ActivityTrailViewProps {
@@ -43,34 +52,50 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
   onReplaceActivity,
   onDeleteStudent,
 }) => {
+  const approvedCount = student.trail.filter((t) => t.status === 'aprovada' || (t.status as string) === 'approved').length;
+  const totalSteps = student.trail.length;
+  const progressPercent = Math.round((approvedCount / (totalSteps || 1)) * 100);
+  const earnedXp = approvedCount * 100 + (approvedCount >= totalSteps && totalSteps > 0 ? 300 : 0);
+
+  const currentPsycho = getPsychogenesisSubHypothesisById(student.psychogenesisSubHypothesis || student.writingHypothesis || 's_sem_valor');
+  const targetPsycho = getPsychogenesisSubHypothesisById(student.targetWritingHypothesis || 'a_ortografica_plena');
+  const interval = calculateEvolutionInterval(currentPsycho.id, targetPsycho.id);
+
+  const activeMotivationalPhrase = getGamifiedMotivationalPhrase(currentPsycho.macroLevel, currentPsycho.subTitle, student.name);
+
   return (
     <div className="space-y-6">
       
-      {/* Trail Console Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 text-white rounded-none p-4 sm:p-6 shadow-xl relative overflow-hidden">
+      {/* Gamified Console Header Banner */}
+      <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border-2 border-indigo-500/50 text-white rounded-none p-5 sm:p-7 shadow-2xl relative overflow-hidden font-mono">
+        <div className="absolute -top-12 -right-12 w-48 h-48 bg-yellow-400/10 rounded-full blur-2xl pointer-events-none"></div>
+
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-none">
-                Intervenção Pedagógica
+              <span className="bg-yellow-400 text-slate-950 text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-none flex items-center gap-1 shadow-xs">
+                <Trophy className="w-3 h-3 text-slate-950" />
+                <span>Trilha Gamificada de Evolução</span>
               </span>
-              <span className="text-slate-400 text-xs font-mono">• {student.name} ({student.grade})</span>
+              <span className="text-indigo-300 text-xs font-bold">• {student.name} ({student.grade})</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-white mt-1 uppercase italic tracking-tight">
-              Trilha Adaptativa de Intervenção
+            <h1 className="text-xl sm:text-2xl font-black text-white mt-1.5 uppercase italic tracking-tight flex items-center gap-2">
+              <span>{student.writingHypothesis || 'Pré-Silábica'}</span>
+              <ArrowRight className="w-5 h-5 text-amber-400" />
+              <span className="text-amber-300">{student.targetWritingHypothesis || 'Alfabética'}</span>
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Atividades progressivas liberadas pílula a pílula para destravar a escrita de frases e estruturação lógica.
+            <p className="text-xs text-indigo-200 mt-1 max-w-2xl font-sans">
+              Intervalo de <strong className="text-amber-300">{interval.levelsToEvolve} nível(is)</strong> psicogenéticos calculado. Atividades e medalhas geradas para cada degrau de aprendizagem.
             </p>
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={onOpenDiagnosticModal}
-              className="flex-1 sm:flex-initial justify-center bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
+              className="flex-1 sm:flex-initial justify-center bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-indigo-400 flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-              <span>Ajustar Mapeamento</span>
+              <RefreshCw className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
+              <span>Editar Ponto B / Diagnóstico</span>
             </button>
 
             {onDeleteStudent && (
@@ -85,42 +110,89 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
           </div>
         </div>
 
+        {/* Gamification Stats Dashboard Bar */}
+        <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-indigo-800/60 font-mono">
+          <div className="bg-slate-900/90 border border-indigo-500/40 p-2.5 rounded-none flex items-center gap-3">
+            <div className="w-9 h-9 bg-amber-400/20 text-amber-300 border border-amber-400/40 flex items-center justify-center font-bold">
+              <Zap className="w-5 h-5 text-amber-300" />
+            </div>
+            <div>
+              <span className="text-[10px] text-indigo-300 uppercase block font-bold">XP Acumulado</span>
+              <span className="text-sm font-black text-amber-300">{earnedXp} XP</span>
+            </div>
+          </div>
+
+          <div className="bg-slate-900/90 border border-indigo-500/40 p-2.5 rounded-none flex items-center gap-3">
+            <div className="w-9 h-9 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center justify-center font-bold">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div>
+              <span className="text-[10px] text-indigo-300 uppercase block font-bold">Progresso no Intervalo</span>
+              <span className="text-sm font-black text-emerald-300">{approvedCount} / {totalSteps} ({progressPercent}%)</span>
+            </div>
+          </div>
+
+          <div className="bg-slate-900/90 border border-indigo-500/40 p-2.5 rounded-none flex items-center gap-3">
+            <div className="w-9 h-9 bg-orange-500/20 text-orange-300 border border-orange-400/40 flex items-center justify-center font-bold">
+              <Flame className="w-5 h-5 text-orange-400" />
+            </div>
+            <div>
+              <span className="text-[10px] text-indigo-300 uppercase block font-bold">Ofensiva de Treino</span>
+              <span className="text-sm font-black text-orange-300">{approvedCount + 2} Dias 🔥</span>
+            </div>
+          </div>
+
+          <div className="bg-slate-900/90 border border-indigo-500/40 p-2.5 rounded-none flex items-center gap-3">
+            <div className="w-9 h-9 bg-purple-500/20 text-purple-300 border border-purple-400/40 flex items-center justify-center font-bold">
+              <Award className="w-5 h-5 text-purple-300" />
+            </div>
+            <div>
+              <span className="text-[10px] text-indigo-300 uppercase block font-bold">Medalhas</span>
+              <span className="text-sm font-black text-purple-200">{approvedCount} Conquistadas 🏅</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Motivational Banner Box */}
+        <div className="mt-4 bg-amber-400/10 border border-amber-400/40 p-3 rounded-none flex items-center gap-3 text-xs text-amber-200 font-sans italic">
+          <Sparkles className="w-5 h-5 text-amber-300 shrink-0" />
+          <p className="leading-snug">
+            <strong>Mensagem Motivacional:</strong> "{activeMotivationalPhrase}"
+          </p>
+        </div>
+
         {/* Trail Progress Stepper Bar */}
-        <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-800 flex items-center justify-between overflow-x-auto gap-2 pb-2 scrollbar-none">
+        <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between overflow-x-auto gap-2 pb-1 scrollbar-none font-mono">
           {student.trail.map((item, idx) => {
-            const isCompleted = item.status === 'aprovada';
-            const isUnlocked = item.status === 'desbloqueada';
-            const isLocked = item.status === 'bloqueada';
-            const isReinforcement = item.isReinforcement;
+            const isCompleted = item.status === 'aprovada' || (item.status as string) === 'approved';
+            const isUnlocked = item.status === 'desbloqueada' || (item.status as string) === 'active';
 
             return (
               <div key={item.id} className="flex items-center gap-2 shrink-0">
                 <div
-                  className={`flex items-center gap-1.5 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-none border text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all font-mono ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-none border text-[11px] font-bold uppercase tracking-wider transition-all ${
                     isCompleted
                       ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
                       : isUnlocked
-                      ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300 ring-1 ring-indigo-500/30'
-                      : isReinforcement
-                      ? 'bg-purple-950/80 border-purple-500 text-purple-300'
+                      ? 'bg-indigo-600/30 border-indigo-400 text-indigo-200 ring-1 ring-indigo-400/40'
                       : 'bg-slate-950 border-slate-800 text-slate-500'
                   }`}
                 >
                   {isCompleted ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   ) : isUnlocked ? (
-                    <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-400 fill-indigo-400 shrink-0" />
+                    <Play className="w-3.5 h-3.5 text-indigo-300 fill-indigo-300 shrink-0" />
                   ) : (
-                    <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600 shrink-0" />
+                    <Lock className="w-3 h-3 text-slate-600 shrink-0" />
                   )}
 
                   <span>
-                    {isReinforcement ? 'Reforço' : `Etapa ${item.order}`}
+                    {(item as any).levelTitle ? `Nível ${idx + 1}` : `Etapa ${item.order}`}
                   </span>
                 </div>
 
                 {idx < student.trail.length - 1 && (
-                  <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-700 shrink-0" />
+                  <ArrowRight className="w-3 h-3 text-slate-700 shrink-0" />
                 )}
               </div>
             );
@@ -176,9 +248,14 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
                           Reforço
                         </span>
                       )}
+                      {(item as any).levelTitle && (
+                        <span className="bg-indigo-100 text-indigo-900 border border-indigo-300 text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-none font-mono">
+                          🎯 {(item as any).levelTitle}
+                        </span>
+                      )}
                     </div>
                     <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                      Dificuldade: <strong className="text-slate-800">{activity.difficulty}</strong> • Gênero: {activity.genre}
+                      Dificuldade: <strong className="text-slate-800">{activity.difficulty}</strong> • Gênero: {activity.genre} • <span className="text-amber-600 font-bold">+100 XP</span>
                     </p>
                   </div>
                 </div>
@@ -186,9 +263,9 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
                 {/* Status Badge */}
                 <div>
                   {isCompleted ? (
-                    <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] sm:text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-none flex items-center gap-1 font-mono">
+                    <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] sm:text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-none flex items-center gap-1 font-mono shadow-2xs">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                      Aprovada
+                      Aprovada (+100 XP)
                     </span>
                   ) : isUnlocked ? (
                     <span className="bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px] sm:text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-none flex items-center gap-1 animate-pulse font-mono">
@@ -206,6 +283,13 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
 
               {/* Activity Body */}
               <div className="py-3 space-y-3">
+                {(item as any).motivationalPhrase && (
+                  <div className="bg-purple-50 border-l-4 border-purple-600 p-2.5 text-xs text-purple-900 font-sans italic font-medium flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-purple-600 shrink-0" />
+                    <span><strong>Frase do Nível:</strong> "{(item as any).motivationalPhrase}"</span>
+                  </div>
+                )}
+
                 <p className="text-xs text-slate-700 leading-relaxed font-medium">
                   {activity.description}
                 </p>
@@ -229,47 +313,34 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Replace Activity Button */}
-                  {(!isCompleted || isUnlocked) && (
-                    <button
-                      onClick={() => onReplaceActivity(item.id)}
-                      className="flex-1 sm:flex-initial justify-center bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold uppercase tracking-wider px-3 py-2 rounded-none flex items-center gap-1.5 transition-all cursor-pointer"
-                      title="Substitui esta atividade por outra do banco pedagógico"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                      <span>Substituir</span>
-                    </button>
-                  )}
+                  {/* Trocar Atividade Button */}
+                  <button
+                    onClick={() => onReplaceActivity(item.id)}
+                    className="flex-1 sm:flex-initial justify-center bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-amber-400 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                    title="Trocar por outra atividade pedagógica do mesmo nível"
+                  >
+                    <RotateCcw className="w-4 h-4 text-amber-800 shrink-0" />
+                    <span>Trocar Atividade</span>
+                  </button>
 
                   {/* Print Button */}
                   <button
                     onClick={() => onOpenPrintModal(activity)}
-                    className="flex-1 sm:flex-initial justify-center bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider px-3 py-2 rounded-none border border-emerald-300 flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="flex-1 sm:flex-initial justify-center bg-white hover:bg-emerald-50 text-emerald-800 font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-emerald-300 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
                   >
-                    <Printer className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <Printer className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>Imprimir A4</span>
                   </button>
 
-                  {/* Evaluate Button */}
-                  {isUnlocked && (
-                    <button
-                      onClick={() => onOpenEvaluationModal(item, activity)}
-                      className="w-full sm:w-auto justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-xs cursor-pointer"
-                    >
-                      <FileCheck className="w-4 h-4 shrink-0" />
-                      <span>Avaliar no Questionário</span>
-                    </button>
-                  )}
-
-                  {isCompleted && (
-                    <button
-                      onClick={() => onOpenEvaluationModal(item, activity)}
-                      className="flex-1 sm:flex-initial justify-center bg-slate-100 hover:bg-slate-200 text-emerald-800 text-xs font-bold uppercase tracking-wider px-3 py-2 rounded-none border border-slate-300 flex items-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Ver Avaliação</span>
-                    </button>
-                  )}
+                  {/* Corrigir Atividade Button */}
+                  <button
+                    onClick={() => onOpenEvaluationModal(item, activity)}
+                    className="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-none flex items-center gap-2 shadow-md cursor-pointer transition-all active:scale-95"
+                    title="Abre o questionário pedagógico para corrigir e registrar o progresso do aluno"
+                  >
+                    <FileCheck className="w-4 h-4 text-white shrink-0" />
+                    <span>{isCompleted ? 'Reavaliar / Corrigir Atividade' : 'Corrigir Atividade'}</span>
+                  </button>
                 </div>
               </div>
 

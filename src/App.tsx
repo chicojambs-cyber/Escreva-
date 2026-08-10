@@ -24,6 +24,7 @@ import {
   Copy,
   PlusCircle,
   RotateCcw,
+  FileCheck,
   PenTool,
   Trash2,
   Maximize2,
@@ -31,22 +32,40 @@ import {
   Scaling,
   UserPlus,
   Palette,
-  Type
+  Type,
+  Sliders,
+  Hash,
+  LogOut,
+  LogIn,
+  ShieldCheck,
+  UserCheck
 } from 'lucide-react';
+import { generateExerciseList } from './utils/proceduralGenerators';
 import { GENERATED_50_PER_AXIS_BANK } from './data/activityBankData';
 import { ParentReportModal } from './components/ParentReportModal';
 import { TextThemeGeneratorView } from './components/TextThemeGeneratorView';
 import { LiteracyTrailView } from './components/LiteracyTrailView';
 import { LiteracyPrintModal } from './components/LiteracyPrintModal';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
+import { StudentDiagnosticModal } from './components/StudentDiagnosticModal';
+import { 
+  PSYCHOGENESIS_SUB_HYPOTHESES, 
+  getPsychogenesisSubHypothesisById, 
+  calculateEvolutionInterval, 
+  generateGamifiedActivitiesForInterval 
+} from './data/psychogenesisData';
 import { 
   subscribeToStudents, 
   subscribeToCustomActivities, 
   saveStudentToFirestore, 
   deleteStudentFromFirestore, 
   saveCustomActivityToFirestore,
-  seedInitialStudentsIfEmpty 
+  seedInitialStudentsIfEmpty,
+  subscribeToAuth,
+  loginWithGoogle,
+  logoutUser
 } from './lib/firebase';
+import { User as FirebaseUser } from 'firebase/auth';
 import { LiteracyActivity } from './data/literacyData';
 import { printElement, exportToPDF, exportToDoc } from './utils/exportUtils';
 
@@ -114,9 +133,17 @@ export interface StudentData {
   id: string;
   name: string;
   grade: string;
-  targetLevel: string;
-  axisLevels: Record<string, string>;
-  trail: TrailStudentItem[];
+  classId?: string;
+  targetLevel?: string;
+  axisLevels: Record<string, any>;
+  trail: any[];
+  currentStepIndex?: number;
+  diagnosticDate?: string;
+  diagnosticType?: string;
+  notes?: string;
+  writingHypothesis?: string;
+  targetWritingHypothesis?: string;
+  psychogenesisSubHypothesis?: string;
 }
 
 // Initial Base Data
@@ -366,7 +393,20 @@ export default function App() {
     }
   });
 
-  // Salvar no LocalStorage e Firebase quando mudar
+  // Estado de Autenticação Firebase do Usuário / Professor
+  const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
+
+  // Escutar Estado de Login do Firebase
+  useEffect(() => {
+    const unsub = subscribeToAuth((user) => {
+      setAuthUser(user);
+      setIsAuthLoading(false);
+    });
+    return () => unsub();
+  }, []);
+
+  // Salvar no LocalStorage para modo offline/convidado
   useEffect(() => {
     try {
       localStorage.setItem('escreva_plus_custom_acts', JSON.stringify(customActivities));
@@ -379,20 +419,22 @@ export default function App() {
     } catch (e) {}
   }, [students]);
 
-  // Sincronização em Tempo Real com o Firebase Firestore (Multi-dispositivos e PWA)
+  // Sincronização em Tempo Real ISOLADA por Usuário no Firestore
   useEffect(() => {
-    // Semente inicial no Firebase caso o banco de dados em nuvem esteja vazio
-    seedInitialStudentsIfEmpty(INITIAL_STUDENTS);
+    if (!authUser?.uid) return;
 
-    // Escuta alterações em tempo real na coleção de alunos
-    const unsubStudents = subscribeToStudents((cloudStudents) => {
+    // Semente inicial no banco do usuário caso esteja vazio
+    seedInitialStudentsIfEmpty(authUser.uid, INITIAL_STUDENTS);
+
+    // Escuta alterações em tempo real na coleção exclusiva de alunos do usuário: /users/{userId}/students
+    const unsubStudents = subscribeToStudents(authUser.uid, (cloudStudents) => {
       if (cloudStudents && cloudStudents.length > 0) {
         setStudents(cloudStudents);
       }
     });
 
-    // Escuta alterações em tempo real nas atividades customizadas
-    const unsubActivities = subscribeToCustomActivities((cloudActivities) => {
+    // Escuta alterações em tempo real nas atividades do usuário: /users/{userId}/custom_activities
+    const unsubActivities = subscribeToCustomActivities(authUser.uid, (cloudActivities) => {
       if (cloudActivities && cloudActivities.length > 0) {
         setCustomActivities(cloudActivities);
       }
@@ -402,7 +444,7 @@ export default function App() {
       unsubStudents();
       unsubActivities();
     };
-  }, []);
+  }, [authUser]);
 
   // Navegação de Abas
   const [currentTab, setCurrentTab] = useState<'dashboard' | 'diagnostic' | 'trail' | 'alfabetizacao' | 'library' | 'themes'>('dashboard');
@@ -438,27 +480,41 @@ export default function App() {
   const [evalAnswers, setEvalAnswers] = useState<Record<number, string>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [deleteConfirmStudent, setDeleteConfirmStudent] = useState<{ id: string; name: string } | null>(null);
+  const [showDiagnosticModal, setShowDiagnosticModal] = useState<boolean>(false);
 
-  // Form de Novo Aluno
+  // Form de Novo Aluno (Com Dupla Classificação: BNCC + Psicogênese Ponto A & Ponto B)
   const [newStudentForm, setNewStudentForm] = useState({
     name: '',
     grade: '3º Ano EF',
     targetLevel: 'Frases Completas e Coesão',
+    psychogenesisId: 'ps_unigrafica',
+    customPointB: '',
     currentSyntax: 'Bloqueado (Palavras Soltas)',
     currentCohesion: 'Bloqueado'
   });
 
   // Form do Gerador de Fichas
-  const [genForm, setGenForm] = useState({
+  const [genForm, setGenForm] = useState<{
+    title: string;
+    axis: string;
+    level: string;
+    bncc: string;
+    description: string;
+    instruction: string;
+    exerciseCount: number;
+    exerciseLines: string[];
+    rubric1: string;
+    rubric2: string;
+    rubric3: string;
+  }>({
     title: '',
     axis: 'Sintaxe',
     level: 'Básico',
     bncc: 'EF03LP09',
     description: '',
     instruction: '',
-    line1: '',
-    line2: '',
-    line3: '',
+    exerciseCount: 5,
+    exerciseLines: generateExerciseList('sintaxe', 'Básico', 5),
     rubric1: 'Demonstrou atenção e autonomia ao responder?',
     rubric2: 'Aplica as regras do eixo trabalhado?',
     rubric3: 'Apresenta escrita legível e limpa?'
@@ -607,9 +663,14 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
   };
 
   // Submeter Criação de Nova Ficha no Gerador
-  const handleCreateCustomActivity = (e: React.FormEvent) => {
+  const handleCreateCustomActivity = (e: React.FormEvent, shouldPrint: boolean = false) => {
     e.preventDefault();
     if (!genForm.title.trim()) return;
+
+    const validLines = genForm.exerciseLines.filter((line) => line.trim().length > 0);
+    const finalContent = validLines.length > 0
+      ? validLines
+      : generateExerciseList(genForm.axis, genForm.level, genForm.exerciseCount);
 
     const newId = `act-custom-${Date.now()}`;
     const newAct: ActivityItem = {
@@ -617,14 +678,10 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       axis: genForm.axis,
       level: genForm.level,
       bncc: genForm.bncc || 'EF03LP01',
-      title: genForm.title,
-      description: genForm.description || `Atividade prática de ${genForm.axis} no nível ${genForm.level}.`,
+      title: `${genForm.title} (${finalContent.length} Q. • ${genForm.level})`,
+      description: genForm.description || `Ficha de intervenção com ${finalContent.length} exercícios de ${genForm.axis} no nível ${genForm.level}.`,
       instruction: genForm.instruction || 'Leia com atenção e responda aos exercícios propostos.',
-      sampleContent: [
-        genForm.line1 || '1. Complete a frase mantendo o sentido correto.',
-        genForm.line2 || '2. Reescreva a oração ajustando a estrutura.',
-        genForm.line3 || '3. Escreva 1 frase livre aplicando o aprendizado.'
-      ],
+      sampleContent: finalContent,
       rubric: [
         genForm.rubric1 || 'Aplica as regras do eixo trabalhado?',
         genForm.rubric2 || 'Demonstrou autonomia no preenchimento?',
@@ -633,7 +690,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     };
 
     setCustomActivities((prev) => [newAct, ...prev]);
-    saveCustomActivityToFirestore(newAct);
+    if (authUser) saveCustomActivityToFirestore(authUser.uid, newAct);
     setShowGeneratorModal(false);
     setGenForm({
       title: '',
@@ -642,20 +699,23 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       bncc: 'EF03LP09',
       description: '',
       instruction: '',
-      line1: '',
-      line2: '',
-      line3: '',
+      exerciseCount: 5,
+      exerciseLines: generateExerciseList('sintaxe', 'Básico', 5),
       rubric1: 'Demonstrou atenção e autonomia ao responder?',
       rubric2: 'Aplica as regras do eixo trabalhado?',
       rubric3: 'Apresenta escrita legível e limpa?'
     });
 
     setSelectedPrintActivityId(newAct.id);
-    notify(` Nova Ficha "${newAct.title}" criada e salva no Banco de Atividades!`);
+    if (shouldPrint) {
+      setShowPrintModal(true);
+    }
+    notify(` Nova Ficha "${newAct.title}" com ${finalContent.length} exercícios criada e salva no Banco!`);
   };
 
   // Aplicar modelo pronto no gerador
   const applyPresetToGenForm = (preset: PresetTemplate) => {
+    const presetLines = preset.sampleContent.length > 0 ? preset.sampleContent : generateExerciseList(preset.axis, preset.level, 5);
     setGenForm({
       title: preset.title,
       axis: preset.axis,
@@ -663,9 +723,8 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       bncc: preset.bncc,
       description: preset.description,
       instruction: preset.instruction,
-      line1: preset.sampleContent[0] || '',
-      line2: preset.sampleContent[1] || '',
-      line3: preset.sampleContent[2] || '',
+      exerciseCount: presetLines.length,
+      exerciseLines: presetLines,
       rubric1: preset.rubric[0] || '',
       rubric2: preset.rubric[1] || '',
       rubric3: preset.rubric[2] || ''
@@ -691,7 +750,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
           { activityId, status: 'active' as const, score: null }
         ]
       };
-      saveStudentToFirestore(updated);
+      if (authUser) saveStudentToFirestore(authUser.uid, updated);
       return updated;
     }));
 
@@ -717,6 +776,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     } else {
       replacementAct = createReforcoActivity(currentAct, 1);
       setCustomActivities((prev) => [...prev, replacementAct]);
+      if (authUser) saveCustomActivityToFirestore(authUser.uid, replacementAct);
     }
 
     setStudents((prev) => prev.map((s) => {
@@ -727,7 +787,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         }
         return t;
       });
-      return { ...s, trail: updatedTrail };
+      const updatedStudent = { ...s, trail: updatedTrail };
+      if (authUser) saveStudentToFirestore(authUser.uid, updatedStudent);
+      return updatedStudent;
     }));
 
     setSelectedPrintActivityId(replacementAct.id);
@@ -740,11 +802,26 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     if (!newStudentForm.name.trim()) return;
 
     const newId = `est-${Date.now()}`;
+    const selectedPsycho = getPsychogenesisSubHypothesisById(newStudentForm.psychogenesisId || 'ps_unigrafica');
+    const targetPsychoId = newStudentForm.customPointB || selectedPsycho.expectedPointBId;
+    const targetPsychoObj = getPsychogenesisSubHypothesisById(targetPsychoId);
+
+    const { trailItems: intervalTrail } = generateGamifiedActivitiesForInterval(
+      selectedPsycho.id,
+      targetPsychoObj.id,
+      newStudentForm.name
+    );
+
     const newStudent: StudentData = {
       id: newId,
       name: newStudentForm.name,
       grade: newStudentForm.grade,
+      classId: 'c1',
       targetLevel: newStudentForm.targetLevel,
+      writingHypothesis: selectedPsycho.subTitle,
+      targetWritingHypothesis: targetPsychoObj.subTitle,
+      psychogenesisSubHypothesis: selectedPsycho.id,
+      notes: `Classificação: ${selectedPsycho.subTitle} ➔ Meta: ${targetPsychoObj.subTitle}`,
       axisLevels: {
         'Letramento': 'Alfabético Consolidado',
         'Sintaxe': newStudentForm.currentSyntax,
@@ -754,21 +831,27 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         'Ortografia': 'Regra Direta',
         'Gênero': 'Bilhete e Legenda'
       },
-      trail: [
+      trail: intervalTrail.length > 0 ? intervalTrail : [
         { activityId: 'act-101', status: 'approved', score: 100 },
         { activityId: 'act-102', status: 'active', score: null },
-        { activityId: 'act-103', status: 'locked', score: null },
-        { activityId: 'act-104', status: 'locked', score: null },
-        { activityId: 'act-105', status: 'locked', score: null }
+        { activityId: 'act-103', status: 'locked', score: null }
       ]
     };
 
     setStudents((prev) => [newStudent, ...prev]);
-    saveStudentToFirestore(newStudent);
+    if (authUser) saveStudentToFirestore(authUser.uid, newStudent);
     setSelectedStudentId(newId);
-    setNewStudentForm({ name: '', grade: '3º Ano EF', targetLevel: 'Frases Completas e Coesão', currentSyntax: 'Bloqueado (Palavras Soltas)', currentCohesion: 'Bloqueado' });
+    setNewStudentForm({ 
+      name: '', 
+      grade: '3º Ano EF', 
+      targetLevel: 'Frases Completas e Coesão', 
+      psychogenesisId: 'ps_unigrafica',
+      customPointB: '',
+      currentSyntax: 'Bloqueado (Palavras Soltas)', 
+      currentCohesion: 'Bloqueado' 
+    });
     setCurrentTab('trail');
-    notify(` Aluno ${newStudent.name} cadastrado com sucesso!`);
+    notify(` Aluno ${newStudent.name} cadastrado com classificação completa!`);
   };
 
   // Excluir Aluno
@@ -781,7 +864,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     const { id: studentId, name: studentName } = deleteConfirmStudent;
     const updated = students.filter((s) => s.id !== studentId);
     setStudents(updated);
-    deleteStudentFromFirestore(studentId);
+    if (authUser) deleteStudentFromFirestore(authUser.uid, studentId);
     if (selectedStudentId === studentId) {
       setSelectedStudentId(updated[0]?.id || '');
     }
@@ -866,7 +949,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       }
 
       const updatedStudent = { ...s, trail: updatedTrail };
-      saveStudentToFirestore(updatedStudent);
+      if (authUser) saveStudentToFirestore(authUser.uid, updatedStudent);
       return updatedStudent;
     }));
 
@@ -883,7 +966,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         }
         return t;
       });
-      return { ...s, trail: updatedTrail };
+      const updatedStudent = { ...s, trail: updatedTrail };
+      if (authUser) saveStudentToFirestore(authUser.uid, updatedStudent);
+      return updatedStudent;
     }));
     setSelectedPrintActivityId(activityId);
     notify(' Atividade liberada novamente para tentativa do aluno.');
@@ -925,16 +1010,19 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     };
 
     setCustomActivities((prev) => [customThemeAct, ...prev]);
+    if (authUser) saveCustomActivityToFirestore(authUser.uid, customThemeAct);
 
     setStudents((prev) => prev.map((s) => {
       if (s.id !== studentId) return s;
-      return {
+      const updatedStudent = {
         ...s,
         trail: [
           ...s.trail,
-          { activityId: newActivityId, status: 'active', score: null }
+          { activityId: newActivityId, status: 'active' as const, score: null }
         ]
       };
+      if (authUser) saveStudentToFirestore(authUser.uid, updatedStudent);
+      return updatedStudent;
     }));
 
     notify(` Tema "${themeTitle}" cadastrado no Acompanhamento de Evolução!`);
@@ -1084,6 +1172,56 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
                 <span>Tutorial</span>
               </button>
+
+              {/* USUÁRIO & BANCO DE DADOS PRIVADO ISOLADO */}
+              <div className="flex items-center space-x-1.5 shrink-0 border-l border-slate-200 pl-2 ml-1">
+                {authUser ? (
+                  <div className="flex items-center space-x-1.5 bg-emerald-50/90 border border-emerald-200/80 p-1 rounded-xl shadow-2xs">
+                    {authUser.photoURL ? (
+                      <img src={authUser.photoURL} alt={authUser.displayName || 'Avatar'} className="w-6 h-6 rounded-full border border-emerald-400" />
+                    ) : (
+                      <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[10px]">
+                        {authUser.email?.[0]?.toUpperCase() || 'U'}
+                      </div>
+                    )}
+                    <div className="hidden md:flex flex-col text-left pr-1">
+                      <span className="text-[10px] font-extrabold text-slate-800 leading-tight truncate max-w-[110px]">
+                        {authUser.displayName || authUser.email?.split('@')[0]}
+                      </span>
+                      <span className="text-[8px] font-bold text-emerald-700 flex items-center gap-0.5">
+                        <ShieldCheck className="w-2.5 h-2.5 text-emerald-600" /> Banco Privado
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => {
+                        logoutUser();
+                        notify('Sessão encerrada. Dados locais de demonstração visíveis.');
+                      }}
+                      className="p-1 hover:bg-emerald-200/80 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer"
+                      title="Sair da Conta (Logout)"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={async () => {
+                      try {
+                        await loginWithGoogle();
+                        notify(' Login com Google realizado! Seu banco de dados privado foi ativado.');
+                      } catch (e) {
+                        notify('Não foi possível realizar o login. Tente novamente.');
+                      }
+                    }}
+                    className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-logoPurple to-indigo-600 text-white hover:opacity-95 shadow-xs transition flex items-center space-x-1.5 shrink-0 cursor-pointer"
+                    title="Entrar com Google para ativar seu banco de dados individual e privado"
+                  >
+                    <LogIn className="w-3.5 h-3.5 text-amber-300" />
+                    <span className="whitespace-nowrap hidden sm:inline">Entrar (Banco Privado)</span>
+                    <span className="whitespace-nowrap sm:hidden">Entrar</span>
+                  </button>
+                )}
+              </div>
             </nav>
 
           </div>
@@ -1340,16 +1478,27 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         {currentTab === 'diagnostic' && (
           <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
             
-            <div className="text-center space-y-2">
-              <span className="px-3 py-1 bg-cyan-100 text-logoCyan text-xs font-extrabold rounded-full border border-cyan-200">
-                Mapeamento Inicial
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-logoNavy">
-                Cadastrar Aluno & Gerar Trilha
-              </h2>
-              <p className="text-slate-500 text-xs sm:text-sm font-semibold max-w-lg mx-auto">
-                Insira o nome completo e turma do aluno para configurar a sequência adaptativa de fichas de treino.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <span className="px-3 py-1 bg-purple-100 text-logoPurple text-xs font-black rounded-full border border-purple-200">
+                  Dupla Classificação: Psicogênese & BNCC
+                </span>
+                <h2 className="font-display text-2xl font-black text-logoNavy mt-1">
+                  Cadastrar Aluno & Diagnóstico Inicial
+                </h2>
+                <p className="text-slate-500 text-xs font-semibold max-w-lg">
+                  Defina a hipótese de escrita (Ponto A e Ponto B da Tabela Psicogenética de Ferreiro) e o nível sintático BNCC.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowDiagnosticModal(true)}
+                className="px-4 py-2.5 bg-gradient-to-r from-logoPurple to-indigo-600 text-white text-xs font-black rounded-xl shadow-md hover:opacity-95 transition flex items-center space-x-2 shrink-0 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                <span>Abrir Raio-X Diagnóstico Ampliado</span>
+              </button>
             </div>
 
             <form onSubmit={handleCreateStudent} className="space-y-5">
@@ -1388,7 +1537,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                   <div>
                     <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1">
-                      Objetivo Pedagógico Alvo
+                      Meta de Produção Textual (BNCC)
                     </label>
                     <select
                       value={newStudentForm.targetLevel}
@@ -1399,6 +1548,169 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                       <option>Parágrafo Estruturado com Conectivos</option>
                       <option>Texto Narrativo Fluido com Pontuação</option>
                     </select>
+                  </div>
+                </div>
+
+                {/* PAINEL 1: CLASSIFICAÇÃO DA HIPÓTESE DE ESCRITA (PSICOGÊNESE - FERREIRO & TEBEROSKY) */}
+                <div className="bg-purple-50/70 border-2 border-purple-200 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-purple-200 pb-2">
+                    <span className="font-extrabold text-xs uppercase tracking-wider text-purple-900 flex items-center gap-1.5">
+                      <Target className="w-4 h-4 text-purple-700" />
+                      <span>Classificação por Hipótese de Escrita (Psicogênese - Ferreiro)</span>
+                    </span>
+                    <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-md">
+                      Ponto A ➔ Ponto B
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="block text-purple-950 font-extrabold mb-1">
+                        Ponto A: Hipótese Atual do Aluno:
+                      </label>
+                      <select
+                        value={newStudentForm.psychogenesisId}
+                        onChange={(e) => setNewStudentForm({ ...newStudentForm, psychogenesisId: e.target.value, customPointB: '' })}
+                        className="w-full bg-white border border-purple-300 rounded-xl p-2.5 font-bold text-slate-900 text-xs focus:ring-2 focus:ring-purple-500"
+                      >
+                        <optgroup label="1. PRÉ-SILÁBICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Pré-Silábica').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Pré-Silábica: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="2. SILÁBICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Silábica: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="3. SILÁBICA-ALFABÉTICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica-Alfabética').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Silábico-Alfabética: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="4. ALFABÉTICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Alfabética').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Alfabética: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-purple-950 font-extrabold mb-1">
+                        Ponto B: Objetivo Desejado (Meta Alvo de Evolução):
+                      </label>
+                      <select
+                        value={newStudentForm.customPointB || getPsychogenesisSubHypothesisById(newStudentForm.psychogenesisId).expectedPointBId}
+                        onChange={(e) => setNewStudentForm({ ...newStudentForm, customPointB: e.target.value })}
+                        className="w-full bg-white border border-purple-300 rounded-xl p-2.5 font-bold text-slate-900 text-xs focus:ring-2 focus:ring-purple-500"
+                      >
+                        <optgroup label="1. PRÉ-SILÁBICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Pré-Silábica').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Pré-Silábica: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="2. SILÁBICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Silábica: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="3. SILÁBICA-ALFABÉTICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica-Alfabética').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Silábico-Alfabética: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="4. ALFABÉTICA">
+                          {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Alfabética').map((s) => (
+                            <option key={s.id} value={s.id}>
+                              Alfabética: {s.subTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </select>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const currentPsy = getPsychogenesisSubHypothesisById(newStudentForm.psychogenesisId);
+                    const targetId = newStudentForm.customPointB || currentPsy.expectedPointBId;
+                    const intervalInfo = calculateEvolutionInterval(newStudentForm.psychogenesisId, targetId);
+
+                    return (
+                      <div className="space-y-2">
+                        <div className="bg-gradient-to-r from-purple-100 to-indigo-100 p-3 rounded-xl border border-purple-200 text-xs text-purple-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                          <div>
+                            <span className="font-black text-purple-900 block flex items-center gap-1.5">
+                              <Zap className="w-4 h-4 text-amber-500" />
+                              <span>Intervalo Calculado: {intervalInfo.levelsToEvolve} nível(is) de evolução</span>
+                            </span>
+                            <span className="text-[11px] text-purple-800 font-semibold block mt-0.5">
+                              Ponto A ({currentPsy.subTitle}) ➔ Ponto B ({intervalInfo.pointB.subTitle})
+                            </span>
+                          </div>
+                          <div className="bg-white px-2.5 py-1 rounded-lg border border-purple-300 font-extrabold text-[11px] text-amber-600 shadow-2xs">
+                            🏆 {intervalInfo.totalXp} XP no Total
+                          </div>
+                        </div>
+
+                        <div className="bg-purple-100/60 p-2.5 rounded-xl border border-purple-200 text-xs text-purple-950 space-y-1">
+                          <p><span className="font-extrabold text-purple-900">Caracterização Atual:</span> {currentPsy.characterization}</p>
+                          <p><span className="font-extrabold text-yellow-900">Exemplo da Escrita:</span> <code className="bg-white px-1.5 py-0.5 rounded border border-purple-300 font-mono font-bold text-amber-900">{currentPsy.practicalExample}</code></p>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* PAINEL 2: CLASSIFICAÇÃO DA BNCC (SINTAXE E FRASES) */}
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                  <span className="font-extrabold text-xs uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-indigo-600" />
+                    <span>Classificação BNCC: Nível Sintático Inicial</span>
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Sintaxe Atual</label>
+                      <select
+                        value={newStudentForm.currentSyntax}
+                        onChange={(e) => setNewStudentForm({ ...newStudentForm, currentSyntax: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-white"
+                      >
+                        <option value="Bloqueado (Palavras Soltas)">Nível 1 - Bloqueado (Apenas Palavras Soltas)</option>
+                        <option value="Frases Curtas Sem Pontuação">Nível 2 - Frases Curtas com Dificuldade de Coesão</option>
+                        <option value="Frases Estruturadas">Nível 3 - Frases Estruturadas com Sujeito e Predicado</option>
+                        <option value="Parágrafos Conectados">Nível 4 - Parágrafos Conectados</option>
+                        <option value="Texto Narrativo Fluido">Nível 5 - Texto Narrativo Fluido e Autônomo</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Coesão Atual</label>
+                      <select
+                        value={newStudentForm.currentCohesion}
+                        onChange={(e) => setNewStudentForm({ ...newStudentForm, currentCohesion: e.target.value })}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-white"
+                      >
+                        <option value="Bloqueado">Nível 1 - Sem Conectivos</option>
+                        <option value="Conectivos Básicos (E, Mas)">Nível 2 - Conectivos Básicos (e, mas)</option>
+                        <option value="Conectivos Diversificados">Nível 3 - Conectivos Diversificados (porque, pois, então)</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1415,7 +1727,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   type="submit"
                   className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-black rounded-xl shadow-md transition flex items-center space-x-1.5 cursor-pointer border border-amber-400/30"
                 >
-                  <span>Gerar Trilha Inicial</span>
+                  <span>Gerar Trilha Inicial Personalizada</span>
                   <ChevronRight className="w-4 h-4 text-amber-300" />
                 </button>
               </div>
@@ -1551,6 +1863,16 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                       </div>
 
                       <div className="flex items-center space-x-2 flex-wrap gap-y-2 self-end md:self-center">
+                        {/* BOTÃO PARA TROCAR ATIVIDADE */}
+                        <button
+                          onClick={() => handleReplaceActivity(activity.id)}
+                          className="px-3 py-2 bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold rounded-xl border border-amber-300 transition flex items-center space-x-1 shadow-2xs cursor-pointer"
+                          title="Trocar por outra atividade correspondente do mesmo nível"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 text-amber-800" />
+                          <span>Trocar Atividade</span>
+                        </button>
+
                         {/* BOTÃO PARA IMPRIMIR ESTA FICHA ESPECÍFICA */}
                         <button
                           onClick={() => handleOpenPrintPreview(activity.id)}
@@ -1561,17 +1883,15 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                           <span>Imprimir Ficha</span>
                         </button>
 
-                        {/* BOTÃO CRIAR NOVA ATIVIDADE PARA SUBSTITUIR A PROPOSTA */}
-                        {(isActive || isReprovado) && (
-                          <button
-                            onClick={() => handleReplaceActivity(activity.id)}
-                            className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold rounded-xl border border-amber-300 transition flex items-center space-x-1 shadow-xs cursor-pointer"
-                            title="Trocar por outra atividade correspondente do banco de 50 modelos"
-                          >
-                            <RefreshCw className="w-3.5 h-3.5 text-amber-700" />
-                            <span>Substituir Atividade</span>
-                          </button>
-                        )}
+                        {/* BOTÃO PARA CORRIGIR ATIVIDADE */}
+                        <button
+                          onClick={() => openEvaluation(activity)}
+                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-md transition flex items-center space-x-1.5 active:scale-95 cursor-pointer"
+                          title="Abre o questionário pedagógico de correção para registrar a avaliação do aluno"
+                        >
+                          <FileCheck className="w-4 h-4 text-white" />
+                          <span>{isApproved ? 'Reavaliar / Corrigir' : 'Corrigir Atividade'}</span>
+                        </button>
 
                         {isApproved && (
                           <span className="px-3 py-1 bg-emerald-100 text-emerald-900 text-xs font-black rounded-lg border border-emerald-300">
@@ -1580,33 +1900,8 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                         )}
 
                         {isReprovado && (
-                          <div className="flex items-center space-x-2">
-                            <span className="px-2.5 py-1 bg-rose-100 text-rose-900 text-xs font-black rounded-lg border border-rose-300">
-                              Substituída ({item.score}%)
-                            </span>
-                            <button
-                              onClick={() => handleRetryActivity(activity.id)}
-                              className="px-2.5 py-1 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg border border-emerald-300 transition flex items-center space-x-1 cursor-pointer"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Refazer</span>
-                            </button>
-                          </div>
-                        )}
-
-                        {isActive && (
-                          <button
-                            onClick={() => openEvaluation(activity)}
-                            className="px-4 py-2 bg-gradient-to-r from-logoPurple to-logoPink text-white text-xs font-extrabold rounded-xl shadow-sm hover:opacity-90 transition flex items-center space-x-1.5 active:scale-95 cursor-pointer"
-                          >
-                            <CheckCircle className="w-4 h-4 text-white" />
-                            <span>Avaliar Aluno</span>
-                          </button>
-                        )}
-
-                        {isLocked && (
-                          <span className="text-xs font-bold text-slate-400 flex items-center">
-                            Bloqueado
+                          <span className="px-2.5 py-1 bg-rose-100 text-rose-900 text-xs font-black rounded-lg border border-rose-300">
+                            Substituída ({item.score}%)
                           </span>
                         )}
                       </div>
@@ -1831,19 +2126,49 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">Nível de Dificuldade</label>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1 flex items-center gap-1">
+                    <Sliders className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Nível de Dificuldade</span>
+                  </label>
                   <select
                     value={genForm.level}
-                    onChange={(e) => setGenForm({ ...genForm, level: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-white"
+                    onChange={(e) => {
+                      const newLevel = e.target.value;
+                      const newLines = generateExerciseList(genForm.axis, newLevel, genForm.exerciseCount);
+                      setGenForm({ ...genForm, level: newLevel, exerciseLines: newLines });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-950 bg-indigo-50/50 focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option>Aquecimento</option>
-                    <option>Básico</option>
-                    <option>Intermediário</option>
-                    <option>Avançado</option>
-                    <option>Final</option>
+                    <option value="Aquecimento">Aquecimento (Iniciante)</option>
+                    <option value="Básico">Básico (Essencial)</option>
+                    <option value="Intermediário">Intermediário (Padrão)</option>
+                    <option value="Avançado">Avançado (Desafio)</option>
+                    <option value="Reforço">Reforço Pedagógico</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-emerald-700 uppercase mb-1 flex items-center gap-1 font-mono">
+                    <Hash className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Qtd. de Exercícios *</span>
+                  </label>
+                  <select
+                    value={genForm.exerciseCount}
+                    onChange={(e) => {
+                      const count = Number(e.target.value);
+                      const newLines = generateExerciseList(genForm.axis, genForm.level, count);
+                      setGenForm({ ...genForm, exerciseCount: count, exerciseLines: newLines });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-emerald-300 text-xs font-extrabold text-emerald-950 bg-emerald-50 focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value={2}>2 Exercícios (Curto)</option>
+                    <option value={3}>3 Exercícios (Padrão Pílula)</option>
+                    <option value={5}>5 Exercícios (Ficha Completa)</option>
+                    <option value={8}>8 Exercícios (Treino Intensivo)</option>
+                    <option value={10}>10 Exercícios (Avaliativo)</option>
+                    <option value={12}>12 Exercícios (Desafio)</option>
                   </select>
                 </div>
 
@@ -1871,40 +2196,62 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               </div>
 
               {/* QUESTÕES E EXERCÍCIOS */}
-              <div className="space-y-2">
-                <label className="block text-xs font-extrabold text-slate-700 uppercase">
-                  Exercícios da Ficha (Questões para o Aluno)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Exercício 1: Ex: 1. O menino ______ no parque. (correu / livro)"
-                  value={genForm.line1}
-                  onChange={(e) => setGenForm({ ...genForm, line1: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900"
-                />
-                <input
-                  type="text"
-                  placeholder="Exercício 2: Ex: 2. [escola / A / bonita / é] ➔ ____"
-                  value={genForm.line2}
-                  onChange={(e) => setGenForm({ ...genForm, line2: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900"
-                />
-                <input
-                  type="text"
-                  placeholder="Exercício 3: Ex: 3. Escreva 1 frase completa com sujeito e ação."
-                  value={genForm.line3}
-                  onChange={(e) => setGenForm({ ...genForm, line3: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900"
-                />
+              <div className="space-y-3 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-extrabold text-slate-800 uppercase flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4 text-emerald-600" />
+                    <span>Exercícios da Ficha ({genForm.exerciseLines.length} Questões - {genForm.level})</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const reGen = generateExerciseList(genForm.axis, genForm.level, genForm.exerciseCount);
+                      setGenForm({ ...genForm, exerciseLines: reGen });
+                    }}
+                    className="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition flex items-center gap-1 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Auto-gerar Exercícios ({genForm.exerciseCount})</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {genForm.exerciseLines.map((lineText, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-bold text-emerald-700 shrink-0 w-6 text-right">
+                        #{idx + 1}.
+                      </span>
+                      <input
+                        type="text"
+                        value={lineText}
+                        onChange={(e) => {
+                          const updated = [...genForm.exerciseLines];
+                          updated[idx] = e.target.value;
+                          setGenForm({ ...genForm, exerciseLines: updated });
+                        }}
+                        placeholder={`Exercício ${idx + 1}...`}
+                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <div className="pt-3 flex justify-end space-x-3 border-t">
+              <div className="pt-3 flex flex-wrap justify-end gap-2.5 border-t">
                 <button
                   type="button"
                   onClick={() => setShowGeneratorModal(false)}
-                  className="px-4 py-2 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-extrabold rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-extrabold rounded-xl cursor-pointer"
                 >
                   Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleCreateCustomActivity(e, true)}
+                  className="px-5 py-2 bg-white hover:bg-emerald-50 text-emerald-800 border-2 border-emerald-400 text-xs font-black rounded-xl shadow-xs transition active:scale-95 flex items-center space-x-1.5 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4 text-emerald-600" />
+                  <span>Imprimir Ficha A4</span>
                 </button>
                 <button
                   type="submit"
@@ -2235,6 +2582,33 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
           </div>
         </div>
       )}
+
+      {/* MODAL: RAIO-X DIAGNÓSTICO E CADASTRO COMPLETO DE ALUNO */}
+      <StudentDiagnosticModal
+        isOpen={showDiagnosticModal}
+        onClose={() => setShowDiagnosticModal(false)}
+        selectedClassId="c1"
+        onSaveStudent={(newSt) => {
+          const formattedStudent: StudentData = {
+            id: newSt.id,
+            name: newSt.name,
+            grade: newSt.grade,
+            classId: newSt.classId,
+            targetLevel: newSt.writingHypothesis || 'Frases Completas e Coesão',
+            writingHypothesis: newSt.writingHypothesis,
+            targetWritingHypothesis: newSt.targetWritingHypothesis,
+            psychogenesisSubHypothesis: newSt.psychogenesisSubHypothesis,
+            notes: newSt.notes,
+            axisLevels: newSt.axisLevels || { 'Letramento': 'Alfabético Consolidado', 'Sintaxe': 'Bloqueado (Palavras Soltas)' },
+            trail: newSt.trail as any[] || []
+          };
+          setStudents((prev) => [formattedStudent, ...prev]);
+          if (authUser) saveStudentToFirestore(authUser.uid, formattedStudent);
+          setSelectedStudentId(formattedStudent.id);
+          setCurrentTab('trail');
+          notify(` Aluno ${formattedStudent.name} cadastrado com diagnóstico completo!`);
+        }}
+      />
 
       {/* MODAL DE IMPRESSÃO LÚDICA DE ALFABETIZAÇÃO */}
       {literacyPrintActivity && (

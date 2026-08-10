@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { X, Activity as ActivityIcon, Zap, CheckCircle2, AlertCircle, Sparkles, ArrowRight, BookOpen } from 'lucide-react';
+import { X, Activity as ActivityIcon, Zap, CheckCircle2, AlertCircle, Sparkles, ArrowRight, BookOpen, Table, Target, HelpCircle } from 'lucide-react';
 import { COMPETENCE_AXES, DIAGNOSTIC_QUESTIONS } from '../data/initialData';
 import { CompetenceAxisId, GradeLevel, Student } from '../types';
+import { PsychogenesisTableModal } from './PsychogenesisTableModal';
+import { 
+  PSYCHOGENESIS_SUB_HYPOTHESES, 
+  getPsychogenesisSubHypothesisById, 
+  calculateEvolutionInterval, 
+  generateGamifiedActivitiesForInterval 
+} from '../data/psychogenesisData';
 
 interface StudentDiagnosticModalProps {
   isOpen: boolean;
@@ -20,10 +27,28 @@ export const StudentDiagnosticModal: React.FC<StudentDiagnosticModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  const [showPsychoTable, setShowPsychoTable] = useState(false);
   const [mode, setMode] = useState<'Raio-X' | 'Modo Rápido'>('Modo Rápido');
   const [name, setName] = useState(existingStudent?.name || '');
   const [grade, setGrade] = useState<GradeLevel>(existingStudent?.grade || '4º ano');
   const [notes, setNotes] = useState(existingStudent?.notes || '');
+  const [selectedPsychogenesisId, setSelectedPsychogenesisId] = useState<string>(
+    existingStudent?.psychogenesisSubHypothesis || 's_sem_valor'
+  );
+
+  const initialPsycho = getPsychogenesisSubHypothesisById(
+    existingStudent?.psychogenesisSubHypothesis || 's_sem_valor'
+  );
+  const [selectedTargetPsychogenesisId, setSelectedTargetPsychogenesisId] = useState<string>(
+    existingStudent?.targetWritingHypothesis || initialPsycho.expectedPointBId || 's_com_valor'
+  );
+
+  // When Point A changes, auto-recommend Point B if teacher hasn't manually selected one
+  const handlePointAChange = (newPointAId: string) => {
+    setSelectedPsychogenesisId(newPointAId);
+    const newPsycho = getPsychogenesisSubHypothesisById(newPointAId);
+    setSelectedTargetPsychogenesisId(newPsycho.expectedPointBId);
+  };
 
   // Raio-X Answers State: Record<QuestionId, SelectedLevelNumber>
   const [raioXAnswers, setRaioXAnswers] = useState<Record<string, number>>({
@@ -139,17 +164,30 @@ export const StudentDiagnosticModal: React.FC<StudentDiagnosticModalProps> = ({
       },
     ];
 
+    const selectedPsychoSub = getPsychogenesisSubHypothesisById(selectedPsychogenesisId);
+    const targetPsychoSub = getPsychogenesisSubHypothesisById(selectedTargetPsychogenesisId);
+
+    // Generate adaptive gamified trail for all levels in interval [Point A ... Point B]
+    const { trailItems: intervalTrail, levelsToEvolve } = generateGamifiedActivitiesForInterval(
+      selectedPsychogenesisId,
+      selectedTargetPsychogenesisId,
+      name.trim()
+    );
+
     const studentToSave: Student = {
       id: existingStudent?.id || `st_${Date.now()}`,
       name: name.trim(),
       grade,
       classId: selectedClassId,
       axisLevels: finalAxisLevels,
-      currentStepIndex: existingStudent ? existingStudent.currentStepIndex : 2,
+      currentStepIndex: existingStudent ? existingStudent.currentStepIndex : 1,
       diagnosticType: mode,
       diagnosticDate: new Date().toISOString().split('T')[0],
       notes,
-      trail: existingStudent?.trail && existingStudent.trail.length > 0 ? existingStudent.trail : defaultTrail,
+      writingHypothesis: selectedPsychoSub.subTitle,
+      targetWritingHypothesis: targetPsychoSub.subTitle,
+      psychogenesisSubHypothesis: selectedPsychoSub.id,
+      trail: intervalTrail.length > 0 ? intervalTrail : existingStudent?.trail || [],
       avatarUrl: existingStudent?.avatarUrl || `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80`,
     };
 
@@ -176,12 +214,23 @@ export const StudentDiagnosticModal: React.FC<StudentDiagnosticModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-none hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPsychoTable(true)}
+              className="px-3 py-1.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 border border-purple-500/50 text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+              title="Ver tabela de evolução da escrita da Psicogênese (Ferreiro & Teberosky)"
+            >
+              <Table className="w-4 h-4 text-purple-300" />
+              <span className="hidden sm:inline">Tabela Psicogênese</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="text-slate-400 hover:text-white p-1 rounded-none hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Form Body */}
@@ -233,6 +282,150 @@ export const StudentDiagnosticModal: React.FC<StudentDiagnosticModalProps> = ({
               />
             </div>
           </div>
+
+          {/* Psychogenesis Writing Hypothesis Classification & Editable Point B Target */}
+          {(() => {
+            const currentPsycho = getPsychogenesisSubHypothesisById(selectedPsychogenesisId);
+            const targetPsycho = getPsychogenesisSubHypothesisById(selectedTargetPsychogenesisId);
+            const intervalInfo = calculateEvolutionInterval(selectedPsychogenesisId, selectedTargetPsychogenesisId);
+
+            return (
+              <div className="bg-gradient-to-r from-purple-950/80 via-indigo-950 to-slate-950 border-2 border-purple-500/80 p-4 font-mono space-y-3.5 shadow-lg">
+                <div className="flex items-center justify-between border-b border-purple-800/80 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Target className="w-4 h-4 text-purple-300" />
+                    <span className="font-bold text-xs uppercase tracking-wider text-purple-200">
+                      Classificação por Hipótese de Escrita (Psicogênese - Ferreiro)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPsychoTable(true)}
+                    className="text-[11px] text-purple-300 underline hover:text-purple-100 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Table className="w-3.5 h-3.5" />
+                    <span>Ver Tabela Completa</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  {/* Point A Selector */}
+                  <div>
+                    <label className="block text-purple-200 font-bold mb-1.5 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                      Ponto A: Hipótese Atual do Aluno:
+                    </label>
+                    <select
+                      value={selectedPsychogenesisId}
+                      onChange={(e) => handlePointAChange(e.target.value)}
+                      className="w-full bg-slate-900 border-2 border-purple-500/80 rounded-none p-2.5 text-purple-100 focus:outline-none focus:border-amber-400 font-mono text-xs font-bold"
+                    >
+                      <optgroup label="1. PRÉ-SILÁBICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Pré-Silábica').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Pré-Silábica: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="2. SILÁBICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Silábica: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="3. SILÁBICA-ALFABÉTICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica-Alfabética').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Silábico-Alfabética: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="4. ALFABÉTICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Alfabética').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Alfabética: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  {/* Point B Selector (Editable Target!) */}
+                  <div>
+                    <label className="block text-amber-300 font-bold mb-1.5 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      Ponto B: Objetivo Desejado (Meta Alvo):
+                    </label>
+                    <select
+                      value={selectedTargetPsychogenesisId}
+                      onChange={(e) => setSelectedTargetPsychogenesisId(e.target.value)}
+                      className="w-full bg-slate-900 border-2 border-amber-400/80 rounded-none p-2.5 text-amber-200 focus:outline-none focus:border-emerald-400 font-mono text-xs font-bold"
+                    >
+                      <optgroup label="1. PRÉ-SILÁBICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Pré-Silábica').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Pré-Silábica: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="2. SILÁBICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Silábica: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="3. SILÁBICA-ALFABÉTICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Silábica-Alfabética').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Silábico-Alfabética: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="4. ALFABÉTICA">
+                        {PSYCHOGENESIS_SUB_HYPOTHESES.filter((s) => s.macroLevel === 'Alfabética').map((s) => (
+                          <option key={s.id} value={s.id}>
+                            Alfabética: {s.subTitle}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Gamified Interval Evolution Banner */}
+                <div className="bg-indigo-950/80 border border-indigo-500/50 p-3 rounded-none flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-emerald-300 font-black">
+                      <Zap className="w-4 h-4 text-yellow-300" />
+                      <span>Cálculo Automático do Intervalo de Evolução</span>
+                    </div>
+                    <p className="text-[11px] text-purple-200">
+                      O aluno precisará evoluir <strong className="text-amber-300">{intervalInfo.levelsToEvolve} nível(is)</strong> psicogenéticos de <em>{currentPsycho.subTitle}</em> até <em>{targetPsycho.subTitle}</em>.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 bg-slate-900 border border-indigo-500/40 px-3 py-1.5 font-bold text-[11px] text-amber-300">
+                    <span>🎮 Recompensa Total:</span>
+                    <span className="text-emerald-400 font-extrabold">{intervalInfo.totalXp} XP</span>
+                  </div>
+                </div>
+
+                <div className="bg-purple-950/40 border border-purple-800/40 p-2.5 text-[11px] text-purple-200 space-y-1">
+                  <div>
+                    <span className="font-bold text-purple-300">Caracterização Atual:</span> {currentPsycho.characterization}
+                  </div>
+                  <div>
+                    <span className="font-bold text-yellow-300">Exemplo Prático:</span> <code className="bg-slate-950 px-1.5 py-0.5 border border-purple-700/50 text-yellow-200 font-mono">{currentPsycho.practicalExample}</code>
+                  </div>
+                  <div>
+                    <span className="font-bold text-emerald-300">Objetivo Pedagógico do Intervalo:</span> {currentPsycho.pedagogicalObjective}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Diagnostic Mode Switcher */}
           <div className="font-mono">
@@ -432,6 +625,10 @@ export const StudentDiagnosticModal: React.FC<StudentDiagnosticModalProps> = ({
           </button>
         </div>
 
+        <PsychogenesisTableModal
+          isOpen={showPsychoTable}
+          onClose={() => setShowPsychoTable(false)}
+        />
       </div>
     </div>
   );

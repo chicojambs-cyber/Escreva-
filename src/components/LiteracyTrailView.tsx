@@ -22,13 +22,15 @@ import {
   HelpCircle,
   Zap,
   BookOpen,
-  Type
+  Type,
+  Table
 } from 'lucide-react';
+import { PsychogenesisTableModal } from './PsychogenesisTableModal';
 import { LITERACY_ACTIVITIES, LITERACY_STAGES, LiteracyActivity, generateSimilarLiteracyActivity } from '../data/literacyData';
 import { Student } from '../types';
 
 interface LiteracyTrailViewProps {
-  activeStudent: Student | null;
+  activeStudent: any;
   onAddToStudentTrail?: (activityId: string) => void;
   onOpenPrintModal: (activity: LiteracyActivity) => void;
 }
@@ -51,6 +53,7 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
 
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('uppercase');
+  const [showPsychoModal, setShowPsychoModal] = useState<boolean>(false);
 
   const filteredActivities = activitiesList.filter((act) => {
     const stageMatch = selectedStage === 'Todos' || act.stage === selectedStage;
@@ -161,12 +164,22 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
             {/* Active Student Context pill */}
             {activeStudent ? (
-              <div className="bg-white/10 backdrop-blur-md border-2 border-white/30 p-3 text-xs">
-                <span className="text-[10px] uppercase font-black tracking-widest text-yellow-300 block">Aluno em Foco:</span>
-                <p className="font-extrabold text-white text-sm">{activeStudent.name} ({activeStudent.grade})</p>
-                <p className="text-[11px] text-purple-200">
-                  Nível de Letramento: <strong className="text-yellow-300">{activeStudent.axisLevels.letramento.current} de 5</strong>
-                </p>
+              <div className="bg-white/10 backdrop-blur-md border-2 border-white/30 p-3 text-xs space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase font-black tracking-widest text-yellow-300 block">Aluno em Foco:</span>
+                  <span className="bg-purple-900 text-purple-100 text-[10px] px-2 py-0.5 font-mono border border-purple-400">Classificação Psicogenética</span>
+                </div>
+                <p className="font-extrabold text-white text-sm">{activeStudent.name} ({activeStudent.grade || '1º Ano EF'})</p>
+                <div className="text-[11px] text-purple-100 font-mono space-y-0.5">
+                  <div>
+                    Ponto A (Hipótese de Escrita): <strong className="text-yellow-300">{activeStudent.writingHypothesis || 'Silábica Sem Valor Sonoro'}</strong>
+                  </div>
+                  {activeStudent.targetWritingHypothesis && (
+                    <div className="text-emerald-300 font-bold">
+                      ➔ Ponto B Esperado: <strong className="text-white">{activeStudent.targetWritingHypothesis}</strong>
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="bg-yellow-300 text-slate-950 px-3 py-1.5 font-black text-xs uppercase tracking-wider border border-slate-950">
@@ -205,23 +218,36 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
             1. Selecione a Fase da Psicogênese (BNCC)
           </h2>
 
-          {/* BNCC Skill Filter Dropdown */}
-          <div className="flex items-center gap-2 bg-white px-3 py-1.5 border-2 border-slate-900">
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Filtrar por BNCC:</span>
-            <select
-              value={selectedBncc}
-              onChange={(e) => setSelectedBncc(e.target.value)}
-              className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
+          {/* Right Action Controls */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowPsychoModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-900 text-purple-100 hover:bg-purple-950 font-black text-xs border-2 border-purple-700 shadow-xs transition cursor-pointer"
+              title="Abrir Tabela Completa da Psicogênese da Escrita (Ferreiro & Teberosky)"
             >
-              <option value="Todos">Todas as Habilidades BNCC</option>
-              <option value="EF01LP05">EF01LP05 - Sistema de Escrita Alfabética</option>
-              <option value="EF01LP08">EF01LP08 - Elementos Sonoros &amp; Sílabas</option>
-              <option value="EF01LP09">EF01LP09 - Comparação de Sons &amp; Letras</option>
-              <option value="EF01LP07">EF01LP07 - Consciência Fonêmica &amp; Vogais</option>
-              <option value="EF12LP01">EF12LP01 - Grafema-Fonema (B, P, T, D, V, F)</option>
-              <option value="EF01LP13">EF01LP13 - Rimas &amp; Aliterações</option>
-              <option value="EF12LP05">EF12LP05 - Produção de Legendas &amp; HQs</option>
-            </select>
+              <Table className="w-4 h-4 text-yellow-300" />
+              <span>Tabela Psicogênese (Ferreiro)</span>
+            </button>
+
+            {/* BNCC Skill Filter Dropdown */}
+            <div className="flex items-center gap-2 bg-white px-3 py-1.5 border-2 border-slate-900">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">BNCC:</span>
+              <select
+                value={selectedBncc}
+                onChange={(e) => setSelectedBncc(e.target.value)}
+                className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
+              >
+                <option value="Todos">Todas as Habilidades BNCC</option>
+                <option value="EF01LP05">EF01LP05 - Sistema de Escrita Alfabética</option>
+                <option value="EF01LP08">EF01LP08 - Elementos Sonoros &amp; Sílabas</option>
+                <option value="EF01LP09">EF01LP09 - Comparação de Sons &amp; Letras</option>
+                <option value="EF01LP07">EF01LP07 - Consciência Fonêmica &amp; Vogais</option>
+                <option value="EF12LP01">EF12LP01 - Grafema-Fonema (B, P, T, D, V, F)</option>
+                <option value="EF01LP13">EF01LP13 - Rimas &amp; Aliterações</option>
+                <option value="EF12LP05">EF12LP05 - Produção de Legendas &amp; HQs</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -550,6 +576,11 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
           ))}
         </div>
       </div>
+
+      <PsychogenesisTableModal
+        isOpen={showPsychoModal}
+        onClose={() => setShowPsychoModal(false)}
+      />
 
     </div>
   );

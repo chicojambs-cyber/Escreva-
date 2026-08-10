@@ -55,9 +55,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           
           {/* Logo & Geometric Branding */}
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('turmas')}>
-            <div className="w-8 h-8 bg-indigo-600 rounded-none flex items-center justify-center text-white font-black text-xs shrink-0 border border-indigo-700 shadow-xs">
-              <span className="font-black text-xs tracking-tighter">E+</span>
-            </div>
+            <img 
+              src="/logo.png" 
+              alt="Escreva+ Logo" 
+              className="w-10 h-10 object-contain rounded-lg border border-slate-200 shadow-xs shrink-0 bg-white p-0.5" 
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-black text-xl tracking-tight uppercase italic text-slate-900">
@@ -244,7 +246,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-2 bg-indigo-50 text-indigo-900 px-3 py-1 rounded-none border border-indigo-200">
               <div className="w-2 h-2 bg-indigo-600"></div>
               <span className="text-[11px]">
-                <strong>{selectedStudent.name}</strong> • Sintaxe: Nível {selectedStudent.axisLevels.sintaxe.current} ➔ Meta: Nível {selectedStudent.axisLevels.sintaxe.target}
+                <strong>{selectedStudent.name}</strong> • Sintaxe: Nível {selectedStudent.axisLevels?.sintaxe?.current ?? 1} ➔ Meta: Nível {selectedStudent.axisLevels?.sintaxe?.target ?? 2}
               </span>
             </div>
           )}

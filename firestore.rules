@@ -1,11 +1,32 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /students/{studentId} {
-      allow read, write: if true;
+    
+    // Default deny all unmapped documents
+    match /{document=**} {
+      allow read, write: if false;
     }
-    match /custom_activities/{activityId} {
-      allow read, write: if true;
+
+    // Auth helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // User-isolated collections
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /students/{studentId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /custom_activities/{activityId} {
+        allow read, write: if isOwner(userId);
+      }
     }
   }
 }
