@@ -618,7 +618,7 @@ export const StudentDiagnosticModal: React.FC<StudentDiagnosticModalProps> = ({
 
           <button
             onClick={handleSubmit}
-            className="bg-emerald-400 hover:bg-emerald-500 text-slate-950 font-black px-5 py-2.5 rounded-none text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+            className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-5 py-2.5 rounded-none text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer border border-emerald-500"
           >
             <span>Gerar Trilha Adaptativa</span>
             <ArrowRight className="w-4 h-4 text-slate-950" />

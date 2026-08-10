@@ -7,7 +7,7 @@ export const COMPETENCE_AXES: CompetenceAxis[] = [
     name: 'Letramento Alfabético',
     description: 'Nível de apropriação do sistema de escrita alfabética (Psicogênese da Língua Escrita)',
     iconName: 'Type',
-    color: 'bg-emerald-500 text-emerald-700 border-emerald-200',
+    color: 'bg-emerald-100 text-emerald-900 border-emerald-300',
     levels: [
       { level: 1, title: 'Pré-Silábico', description: 'Usa rabiscos, garatujas ou letras sem relação com o valor sonoro das sílabas.' },
       { level: 2, title: 'Silábico Sem Valor', description: 'Escreve uma letra para cada sílaba, porém sem correspondência sonora com a sílaba falada.' },
@@ -21,7 +21,7 @@ export const COMPETENCE_AXES: CompetenceAxis[] = [
     name: 'Sintaxe e Frase',
     description: 'Capacidade de organizar palavras articuladas com sentido e estrutura gramatical',
     iconName: 'AlignLeft',
-    color: 'bg-blue-500 text-blue-700 border-blue-200',
+    color: 'bg-blue-100 text-blue-900 border-blue-300',
     levels: [
       { level: 1, title: 'Sintaxe Bloqueada (Palavras Soltas)', description: 'Escreve apenas palavras desconectadas sem formar estruturas frasais.' },
       { level: 2, title: 'Frases Incompletas / Justapostas', description: 'Junta palavras em sequência, mas falta verbo ou complemento para fazer sentido pleno.' },
@@ -35,7 +35,7 @@ export const COMPETENCE_AXES: CompetenceAxis[] = [
     name: 'Coesão e Conectivos',
     description: 'Uso de conectores, pronomes e elementos de ligação entre ideias no texto',
     iconName: 'Link',
-    color: 'bg-indigo-500 text-indigo-700 border-indigo-200',
+    color: 'bg-indigo-100 text-indigo-900 border-indigo-300',
     levels: [
       { level: 1, title: 'Sem Conectivos (Bloqueado)', description: 'Frases amontoadas sem qualquer elemento de ligação ("E aí... E aí...").' },
       { level: 2, title: 'Conectivos Básicos (e, mas, porque)', description: 'Emprega elementos de ligação elementares de adição, oposição e causa simples.' },
@@ -49,7 +49,7 @@ export const COMPETENCE_AXES: CompetenceAxis[] = [
     name: 'Estrutura Textual',
     description: 'Organização global da composição em Início, Meio e Fim com progressão temática',
     iconName: 'Layout',
-    color: 'bg-amber-500 text-amber-700 border-amber-200',
+    color: 'bg-amber-100 text-amber-950 border-amber-300',
     levels: [
       { level: 1, title: 'Sem Estrutura (Apenas Fragmento)', description: 'Texto sem início nem fim definidos; produção fragmentada sem enredo.' },
       { level: 2, title: 'Início, Meio e Fim Básicos', description: 'Apresenta introdução simples da situação, um acontecimento central e um desfecho curto.' },
@@ -63,7 +63,7 @@ export const COMPETENCE_AXES: CompetenceAxis[] = [
     name: 'Pontuação Expressiva',
     description: 'Emprego adequado de pontos, vírgulas, travessões e marcas de entonação escrita',
     iconName: 'MessageSquare',
-    color: 'bg-purple-500 text-purple-700 border-purple-200',
+    color: 'bg-purple-100 text-purple-900 border-purple-300',
     levels: [
       { level: 1, title: 'Sem Pontuação', description: 'Texto em bloco contínuo sem qualquer sinal de pontuação.' },
       { level: 2, title: 'Ponto Final Regular', description: 'Usa ponto no final do texto ou ao término de orações isoladas.' },
@@ -77,7 +77,7 @@ export const COMPETENCE_AXES: CompetenceAxis[] = [
     name: 'Vocabulário e Ortografia',
     description: 'Riqueza vocabular, precisão lexical e domínio da norma ortográfica padrão',
     iconName: 'BookOpen',
-    color: 'bg-rose-500 text-rose-700 border-rose-200',
+    color: 'bg-rose-100 text-rose-900 border-rose-300',
     levels: [
       { level: 1, title: 'Escrita Inventada / Repetitiva', description: 'Vocabulário extremamente escasso com erros fonéticos graves que impedem a leitura.' },
       { level: 2, title: 'Escrita Fonética Dominante', description: 'Escreve como se fala (trocas como P/B, T/D, Ponto/Ponto); vocabulário simples.' },

@@ -276,7 +276,7 @@ export const AIPedagogicalAssistant: React.FC<AIPedagogicalAssistantProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-none text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
+              className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black px-6 py-2.5 rounded-none text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 border border-indigo-400"
             >
               {isLoading ? (
                 <>
@@ -326,9 +326,9 @@ export const AIPedagogicalAssistant: React.FC<AIPedagogicalAssistantProps> = ({
                   onSaveGeneratedActivity(generatedActivity);
                   alert('Atividade salva com sucesso no Banco de Atividades!');
                 }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs uppercase tracking-wider px-4 py-2 rounded-none flex items-center gap-1.5 shadow-xs cursor-pointer border border-emerald-500"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5 text-slate-950" />
                 <span>Salvar no Banco</span>
               </button>
             </div>

@@ -239,10 +239,10 @@ export const ActivityEvaluationModal: React.FC<ActivityEvaluationModalProps> = (
 
           <button
             onClick={handleSubmit}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+            className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-5 py-2.5 text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer border border-emerald-500"
           >
             <span>Salvar Avaliação &amp; Atualizar Trilha</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 text-slate-950" />
           </button>
         </div>
 

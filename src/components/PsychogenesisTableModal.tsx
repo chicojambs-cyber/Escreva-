@@ -173,7 +173,7 @@ export const PsychogenesisTableModal: React.FC<PsychogenesisTableModalProps> = (
         <div className="p-4 bg-slate-100 border-t border-slate-200 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl transition cursor-pointer shadow-xs"
+            className="px-6 py-2 bg-amber-300 hover:bg-amber-200 text-slate-950 border border-amber-400 font-black text-xs rounded-xl transition cursor-pointer shadow-xs"
           >
             Fechar Tabela de Referência
           </button>

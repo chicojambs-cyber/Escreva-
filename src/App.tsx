@@ -1117,7 +1117,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 onClick={() => setCurrentTab('diagnostic')}
                 className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
-                  currentTab === 'diagnostic' ? 'bg-indigo-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                  currentTab === 'diagnostic' ? 'bg-indigo-600 text-white font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1127,7 +1127,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 onClick={() => setCurrentTab('trail')}
                 className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
-                  currentTab === 'trail' ? 'bg-purple-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                  currentTab === 'trail' ? 'bg-purple-600 text-white font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
@@ -1137,7 +1137,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 onClick={() => setCurrentTab('alfabetizacao')}
                 className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
-                  currentTab === 'alfabetizacao' ? 'bg-pink-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                  currentTab === 'alfabetizacao' ? 'bg-pink-600 text-white font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Palette className="w-3.5 h-3.5 text-yellow-300" />
@@ -1147,7 +1147,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 onClick={() => setCurrentTab('themes')}
                 className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer ${
-                  currentTab === 'themes' ? 'bg-emerald-600 text-slate-950 font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
+                  currentTab === 'themes' ? 'bg-emerald-600 text-white font-black shadow-xs' : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <PenTool className="w-3.5 h-3.5" />
@@ -1267,7 +1267,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             <div className="flex items-center space-x-2 w-full sm:w-auto">
               <button
                 onClick={() => setShowGeneratorModal(true)}
-                className="flex-1 sm:flex-initial justify-center px-3 py-1.5 text-xs font-black rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
+                className="flex-1 sm:flex-initial justify-center px-3 py-1.5 text-xs font-black rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 border border-emerald-500 shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
               >
                 <PlusCircle className="w-3.5 h-3.5 text-slate-950" />
                 <span className="whitespace-nowrap">Gerar Ficha</span>
@@ -1275,7 +1275,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
               <button
                 onClick={() => setShowParentReportModal(true)}
-                className="flex-1 sm:flex-initial justify-center px-3 py-1.5 text-xs font-black rounded-xl bg-indigo-600 hover:bg-indigo-700 text-slate-950 shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
+                className="flex-1 sm:flex-initial justify-center px-3 py-1.5 text-xs font-black rounded-xl bg-indigo-300 hover:bg-indigo-200 text-slate-950 border border-indigo-400 shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
                 title="Gerar Relatório de Evolução para Pais e Direção"
               >
                 <FileText className="w-3.5 h-3.5 text-slate-950" />
@@ -1312,7 +1312,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row flex-wrap gap-2 sm:gap-3">
                   <button
                     onClick={() => setShowParentReportModal(true)}
-                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center space-x-2 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs sm:text-sm rounded-xl border border-indigo-400 transition shadow-xs flex items-center space-x-2 cursor-pointer"
                   >
                     <FileText className="w-4 h-4 text-slate-950" />
                     <span>📄 Relatório Pais & Direção</span>
@@ -1320,7 +1320,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                   <button
                     onClick={() => setShowGeneratorModal(true)}
-                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 font-black text-slate-950 text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center space-x-2 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-emerald-400 hover:bg-emerald-300 font-black text-slate-950 text-xs sm:text-sm rounded-xl border border-emerald-500 transition shadow-xs flex items-center space-x-2 cursor-pointer"
                   >
                     <PlusCircle className="w-4 h-4 text-slate-950" />
                     <span>Gerar Nova Ficha de Exercício</span>
@@ -1328,7 +1328,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                   <button
                     onClick={() => setCurrentTab('diagnostic')}
-                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-purple-600 hover:bg-purple-700 font-black text-slate-950 text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center space-x-2 cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-purple-300 hover:bg-purple-200 font-black text-slate-950 text-xs sm:text-sm rounded-xl border border-purple-400 transition shadow-xs flex items-center space-x-2 cursor-pointer"
                   >
                     <Plus className="w-4 h-4 text-slate-950" />
                     <span>Mapear Novo Aluno</span>
@@ -1494,9 +1494,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 type="button"
                 onClick={() => setShowDiagnosticModal(true)}
-                className="px-4 py-2.5 bg-gradient-to-r from-logoPurple to-indigo-600 text-white text-xs font-black rounded-xl shadow-md hover:opacity-95 transition flex items-center space-x-2 shrink-0 cursor-pointer"
+                className="px-4 py-2.5 bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs rounded-xl border border-amber-400 shadow-md transition flex items-center space-x-2 shrink-0 cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-amber-300" />
+                <Sparkles className="w-4 h-4 text-amber-900" />
                 <span>Abrir Raio-X Diagnóstico Ampliado</span>
               </button>
             </div>
@@ -1748,7 +1748,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             </p>
             <button
               onClick={() => setCurrentTab('diagnostic')}
-              className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition inline-flex items-center space-x-2 cursor-pointer"
+              className="px-6 py-3 bg-indigo-300 hover:bg-indigo-200 text-slate-950 border border-indigo-400 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition inline-flex items-center space-x-2 cursor-pointer"
             >
               <Plus className="w-4 h-4 text-slate-950" />
               <span>Mapear Primeiro Aluno</span>
@@ -1775,7 +1775,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setShowParentReportModal(true)}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                  className="px-4 py-2 bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs rounded-xl border border-indigo-400 transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
                 >
                   <FileText className="w-4 h-4 text-slate-950" />
                   <span>📄 Relatório Pais & Direção</span>
@@ -1783,7 +1783,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                 <button
                   onClick={() => setShowGeneratorModal(true)}
-                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
+                  className="px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs rounded-xl border border-emerald-500 transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4 text-slate-950" />
                   <span>Gerar Nova Ficha</span>
@@ -1886,10 +1886,10 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                         {/* BOTÃO PARA CORRIGIR ATIVIDADE */}
                         <button
                           onClick={() => openEvaluation(activity)}
-                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-md transition flex items-center space-x-1.5 active:scale-95 cursor-pointer"
+                          className="px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 border border-emerald-500 text-xs font-black rounded-xl shadow-md transition flex items-center space-x-1.5 active:scale-95 cursor-pointer"
                           title="Abre o questionário pedagógico de correção para registrar a avaliação do aluno"
                         >
-                          <FileCheck className="w-4 h-4 text-white" />
+                          <FileCheck className="w-4 h-4 text-slate-950" />
                           <span>{isApproved ? 'Reavaliar / Corrigir' : 'Corrigir Atividade'}</span>
                         </button>
 
@@ -1939,9 +1939,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
               <button
                 onClick={() => setShowGeneratorModal(true)}
-                className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 font-extrabold text-white text-xs rounded-xl transition shadow-md flex items-center space-x-2 cursor-pointer"
+                className="px-5 py-2.5 bg-emerald-400 hover:bg-emerald-300 font-black text-slate-950 border border-emerald-500 text-xs rounded-xl transition shadow-md flex items-center space-x-2 cursor-pointer"
               >
-                <PlusCircle className="w-4 h-4 text-white" />
+                <PlusCircle className="w-4 h-4 text-slate-950" />
                 <span>Criar / Gerar Nova Ficha</span>
               </button>
             </div>
@@ -2255,9 +2255,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold rounded-xl shadow-md hover:opacity-90 transition active:scale-95 flex items-center space-x-1.5 cursor-pointer"
+                  className="px-6 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 border border-emerald-500 text-xs font-black rounded-xl shadow-md transition active:scale-95 flex items-center space-x-1.5 cursor-pointer"
                 >
-                  <Check className="w-4 h-4 text-white" />
+                  <Check className="w-4 h-4 text-slate-950" />
                   <span>Salvar & Gerar Ficha</span>
                 </button>
               </div>
@@ -2389,10 +2389,10 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 <button
                   type="button"
                   onClick={executeDirectPrint}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow-md transition hover:opacity-95 active:scale-95 flex items-center space-x-1.5 cursor-pointer"
+                  className="px-5 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black border border-emerald-500 text-xs rounded-xl shadow-md transition hover:opacity-95 active:scale-95 flex items-center space-x-1.5 cursor-pointer"
                   title="Imprimir folha A4"
                 >
-                  <Printer className="w-4 h-4 text-white" />
+                  <Printer className="w-4 h-4 text-slate-950" />
                   <span>Imprimir Ficha A4</span>
                 </button>
 
@@ -2466,7 +2466,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 onClick={submitEvaluation}
                 disabled={Object.keys(evalAnswers).length < evaluationModal.rubric.length}
-                className="px-5 py-2 bg-gradient-to-r from-logoPurple to-logoPink text-white text-xs font-extrabold rounded-xl disabled:opacity-50 transition shadow-md active:scale-95 cursor-pointer"
+                className="px-5 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 border border-emerald-500 font-black text-xs rounded-xl disabled:opacity-50 transition shadow-md active:scale-95 cursor-pointer"
               >
                 Salvar Avaliação
               </button>
@@ -2531,10 +2531,10 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             <div className="flex items-center justify-end pt-2">
               <button
                 onClick={() => setShowTutorialModal(false)}
-                className="px-5 py-2.5 bg-gradient-to-r from-logoPurple to-logoPink text-white font-extrabold text-xs rounded-xl shadow-md hover:opacity-90 transition flex items-center space-x-1.5 active:scale-95 cursor-pointer"
+                className="px-5 py-2.5 bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs rounded-xl border border-amber-400 shadow-md transition flex items-center space-x-1.5 active:scale-95 cursor-pointer"
               >
                 <span>Entendi! Começar</span>
-                <ChevronRight className="w-4 h-4 text-white" />
+                <ChevronRight className="w-4 h-4 text-slate-950" />
               </button>
             </div>
 
@@ -2573,9 +2573,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 type="button"
                 onClick={confirmDeleteStudent}
-                className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold rounded-xl shadow-md transition cursor-pointer flex items-center space-x-1.5 active:scale-95"
+                className="px-5 py-2.5 bg-rose-300 hover:bg-rose-200 text-rose-950 font-black text-xs rounded-xl border border-rose-400 shadow-md transition cursor-pointer flex items-center space-x-1.5 active:scale-95"
               >
-                <Trash2 className="w-4 h-4 text-white" />
+                <Trash2 className="w-4 h-4 text-rose-950" />
                 <span>Sim, Excluir Aluno</span>
               </button>
             </div>

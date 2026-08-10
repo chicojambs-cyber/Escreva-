@@ -71,28 +71,28 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
 
             <button
               onClick={handlePrint}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
+              className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all border border-emerald-500"
               title="Imprimir diretamente no papel A4"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-4 h-4 text-slate-950" />
               <span>Imprimir Ficha</span>
             </button>
 
             <button
               onClick={handleExportPDF}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
+              className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all border border-indigo-400"
               title="Baixar arquivo PDF (.pdf)"
             >
-              <FileText className="w-4 h-4 text-white" />
+              <FileText className="w-4 h-4 text-slate-950" />
               <span>Exportar .PDF</span>
             </button>
 
             <button
               onClick={handleExportDoc}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
+              className="bg-blue-300 hover:bg-blue-200 text-slate-950 font-black px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all border border-blue-400"
               title="Baixar documento Word (.doc)"
             >
-              <FileCode className="w-4 h-4 text-white" />
+              <FileCode className="w-4 h-4 text-slate-950" />
               <span>Exportar .DOC</span>
             </button>
 

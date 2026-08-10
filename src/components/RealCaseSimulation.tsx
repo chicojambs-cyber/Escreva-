@@ -40,9 +40,9 @@ export const RealCaseSimulation: React.FC<RealCaseSimulationProps> = ({
 
           <button
             onClick={onRunPedroSimulationInApp}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2.5 rounded-none text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs cursor-pointer shrink-0 border border-indigo-500"
+            className="bg-amber-300 hover:bg-amber-200 text-slate-950 font-black px-4 py-2.5 rounded-none text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs cursor-pointer shrink-0 border border-amber-400"
           >
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="w-4 h-4 text-slate-950" />
             <span>Aplicar Estado do Pedro na App</span>
           </button>
         </div>
@@ -169,10 +169,10 @@ export const RealCaseSimulation: React.FC<RealCaseSimulationProps> = ({
               )
             }
             disabled={activeStepIndex === PEDRO_REAL_SIMULATION.length - 1}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs disabled:opacity-40 transition-all cursor-pointer font-mono"
+            className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black px-4 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs disabled:opacity-40 transition-all cursor-pointer font-mono border border-indigo-400"
           >
             <span>Próximo Dia</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 text-slate-950" />
           </button>
         </div>
 

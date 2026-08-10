@@ -138,7 +138,7 @@ export const PwaInstallBanner: React.FC = () => {
 
             <button
               onClick={() => setShowModal(false)}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3 rounded-xl text-xs uppercase tracking-wider transition cursor-pointer shadow-md"
+              className="w-full bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black py-3 rounded-xl text-xs uppercase tracking-wider border border-indigo-400 transition cursor-pointer shadow-md"
             >
               Entendi
             </button>

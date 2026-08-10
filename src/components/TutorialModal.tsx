@@ -120,8 +120,8 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-600 text-slate-950 font-black flex items-center justify-center">
-              <HelpCircle className="w-5 h-5 text-slate-950" />
+            <div className="w-10 h-10 bg-indigo-600 text-white font-black flex items-center justify-center">
+              <HelpCircle className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
                 onClick={() => setActiveStep(idx)}
                 className={`px-3 py-1.5 font-bold uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
                   isCurrent
-                    ? 'bg-indigo-600 text-slate-950 font-black shadow-xs'
+                    ? 'bg-indigo-600 text-white font-black shadow-xs'
                     : 'bg-white text-emerald-700 hover:bg-emerald-50 border border-emerald-300'
                 }`}
               >
@@ -277,7 +277,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
             {activeStep < steps.length - 1 ? (
               <button
                 onClick={() => setActiveStep((prev) => Math.min(steps.length - 1, prev + 1))}
-                className="bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black px-5 py-2 text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-xs"
+                className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black px-5 py-2 text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-xs border border-indigo-400"
               >
                 <span>Próximo Passo</span>
                 <ArrowRight className="w-4 h-4 text-slate-950" />
@@ -285,7 +285,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
             ) : (
               <button
                 onClick={onClose}
-                className="bg-emerald-600 hover:bg-emerald-700 text-slate-950 font-black px-5 py-2 text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-xs"
+                className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-5 py-2 text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-xs border border-emerald-500"
               >
                 <CheckCircle2 className="w-4 h-4 text-slate-950" />
                 <span>Entendi, Entrar na Plataforma</span>

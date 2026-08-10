@@ -92,9 +92,9 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={onOpenDiagnosticModal}
-              className="flex-1 sm:flex-initial justify-center bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-indigo-400 flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+              className="flex-1 sm:flex-initial justify-center bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-indigo-400 flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
+              <RefreshCw className="w-3.5 h-3.5 text-slate-950 shrink-0" />
               <span>Editar Ponto B / Diagnóstico</span>
             </button>
 
@@ -335,10 +335,10 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
                   {/* Corrigir Atividade Button */}
                   <button
                     onClick={() => onOpenEvaluationModal(item, activity)}
-                    className="w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-none flex items-center gap-2 shadow-md cursor-pointer transition-all active:scale-95"
+                    className="w-full sm:w-auto justify-center bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-none flex items-center gap-2 shadow-md cursor-pointer transition-all active:scale-95"
                     title="Abre o questionário pedagógico para corrigir e registrar o progresso do aluno"
                   >
-                    <FileCheck className="w-4 h-4 text-white shrink-0" />
+                    <FileCheck className="w-4 h-4 text-slate-950 shrink-0" />
                     <span>{isCompleted ? 'Reavaliar / Corrigir Atividade' : 'Corrigir Atividade'}</span>
                   </button>
                 </div>

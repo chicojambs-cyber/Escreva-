@@ -83,11 +83,11 @@ export const StudentProfileDashboard: React.FC<StudentProfileDashboardProps> = (
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               onClick={onGoToTrail}
-              className="flex-1 sm:flex-initial justify-center bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-indigo-400/40 flex items-center gap-1.5 shadow-lg shadow-indigo-600/20 active:translate-y-0.5 transition-all cursor-pointer"
+              className="flex-1 sm:flex-initial justify-center bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-indigo-400 flex items-center gap-1.5 shadow-lg active:translate-y-0.5 transition-all cursor-pointer"
             >
-              <Route className="w-4 h-4 text-indigo-200 shrink-0" />
+              <Route className="w-4 h-4 text-slate-950 shrink-0" />
               <span>Ver Trilha ({completedCount}/{totalCount})</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
+              <ArrowRight className="w-4 h-4 text-slate-950 shrink-0" />
             </button>
 
             <button

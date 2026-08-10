@@ -102,11 +102,11 @@ export const ActivityBankView: React.FC<ActivityBankViewProps> = ({
           <button
             type="button"
             onClick={() => setShowGenPanel(!showGenPanel)}
-            className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400 flex items-center gap-2 shadow-md cursor-pointer transition-all shrink-0"
+            className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400 flex items-center gap-2 shadow-md cursor-pointer transition-all shrink-0"
           >
-            <Sparkles className="w-4 h-4 text-amber-300" />
+            <Sparkles className="w-4 h-4 text-amber-900" />
             <span>{showGenPanel ? 'Ocultar Criador de Fichas' : 'Criar Nova Ficha de Atividade'}</span>
-            {showGenPanel ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
+            {showGenPanel ? <ChevronUp className="w-4 h-4 ml-1 text-slate-950" /> : <ChevronDown className="w-4 h-4 ml-1 text-slate-950" />}
           </button>
         </div>
 
@@ -346,9 +346,9 @@ export const ActivityBankView: React.FC<ActivityBankViewProps> = ({
               <button
                 type="button"
                 onClick={handleGenerateInfiniteNew}
-                className="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-none border border-emerald-400 flex items-center gap-2 shadow-lg cursor-pointer transition-all"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-none border border-emerald-500 flex items-center gap-2 shadow-lg cursor-pointer transition-all"
               >
-                <Plus className="w-4 h-4 text-slate-950" />
+                <Plus className="w-4 h-4 text-white" />
                 <span>Gerar Ficha com {genExerciseCount} Exercícios ({genDifficulty})</span>
               </button>
             </div>
@@ -488,9 +488,9 @@ export const ActivityBankView: React.FC<ActivityBankViewProps> = ({
                 <div className="relative">
                   <button
                     onClick={() => setAssigningActivity(assigningActivity?.id === act.id ? null : act)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider px-3.5 py-2 rounded-none flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-3.5 py-2 rounded-none border border-indigo-400 flex items-center gap-1.5 shadow-xs cursor-pointer"
                   >
-                    <UserPlus className="w-3.5 h-3.5 text-indigo-200" />
+                    <UserPlus className="w-3.5 h-3.5 text-slate-950" />
                     <span>Atribuir a Aluno</span>
                   </button>
 

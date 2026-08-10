@@ -545,10 +545,10 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
                 <button
                   onClick={() => setActiveInteractiveActivity(activity)}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs uppercase px-2.5 py-2 border-2 border-slate-900 shadow-xs flex items-center gap-1 cursor-pointer"
+                  className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase px-2.5 py-2 border-2 border-slate-900 shadow-xs flex items-center gap-1 cursor-pointer"
                   title="Treinar interativamente na tela"
                 >
-                  <Play className="w-3.5 h-3.5" />
+                  <Play className="w-3.5 h-3.5 text-slate-950" />
                   <span>Treino Tela</span>
                 </button>
 

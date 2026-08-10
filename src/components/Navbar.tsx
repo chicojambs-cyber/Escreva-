@@ -81,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab('turmas')}
               className={`flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all rounded-none cursor-pointer ${
                 activeTab === 'turmas'
-                  ? 'bg-indigo-600 text-slate-950 font-black shadow-xs'
+                  ? 'bg-indigo-600 text-white font-black shadow-xs'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-indigo-600'
               }`}
             >
@@ -93,7 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab('trilha')}
               className={`flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all rounded-none cursor-pointer ${
                 activeTab === 'trilha'
-                  ? 'bg-indigo-600 text-slate-950 font-black shadow-xs'
+                  ? 'bg-indigo-600 text-white font-black shadow-xs'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-indigo-600'
               }`}
             >
@@ -122,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab('banco')}
               className={`flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all rounded-none cursor-pointer ${
                 activeTab === 'banco'
-                  ? 'bg-indigo-600 text-slate-950 font-black shadow-xs'
+                  ? 'bg-indigo-600 text-white font-black shadow-xs'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-indigo-600'
               }`}
             >
@@ -146,7 +146,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab('temas')}
               className={`flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all rounded-none cursor-pointer ${
                 activeTab === 'temas'
-                  ? 'bg-emerald-600 text-slate-950 font-black shadow-xs'
+                  ? 'bg-emerald-600 text-white font-black shadow-xs'
                   : 'text-emerald-800 hover:bg-emerald-50 border border-emerald-200'
               }`}
             >
@@ -158,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab('ia')}
               className={`flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all rounded-none cursor-pointer ${
                 activeTab === 'ia'
-                  ? 'bg-purple-600 text-slate-950 font-black shadow-xs'
+                  ? 'bg-purple-600 text-white font-black shadow-xs'
                   : 'text-purple-800 hover:bg-purple-50 border border-purple-200'
               }`}
             >
@@ -179,7 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={onOpenNewStudentModal}
-              className="bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs uppercase tracking-wider px-3 py-2 rounded-none border border-indigo-700 flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+              className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-3 py-2 rounded-none border border-indigo-400 flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
             >
               <PlusCircle className="w-4 h-4 text-slate-950" />
               <span className="hidden sm:inline">Novo Aluno</span>

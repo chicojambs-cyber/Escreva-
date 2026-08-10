@@ -128,28 +128,28 @@ Ciente dos Pais / Responsáveis
 
             <button
               onClick={handleExportDoc}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95"
+              className="bg-blue-300 hover:bg-blue-200 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-blue-400"
               title="Exportar como documento Word (.doc)"
             >
-              <FileCode className="w-4 h-4 text-white" />
+              <FileCode className="w-4 h-4 text-slate-950" />
               <span>Exportar .DOC</span>
             </button>
 
             <button
               onClick={handleExportPDF}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95"
+              className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-indigo-400"
               title="Exportar como documento PDF (.pdf)"
             >
-              <FileText className="w-4 h-4 text-white" />
+              <FileText className="w-4 h-4 text-slate-950" />
               <span>Exportar .PDF</span>
             </button>
 
             <button
               onClick={handlePrint}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95"
+              className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-emerald-500"
               title="Imprimir relatório em A4"
             >
-              <Printer className="w-4 h-4 text-white" />
+              <Printer className="w-4 h-4 text-slate-950" />
               <span>Imprimir A4</span>
             </button>
 

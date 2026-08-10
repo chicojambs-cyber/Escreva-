@@ -71,9 +71,9 @@ export const ClassDashboard: React.FC<ClassDashboardProps> = ({
 
           <button
             onClick={onOpenNewStudentModal}
-            className="w-full sm:w-auto justify-center bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400/40 flex items-center gap-2 shadow-lg shadow-indigo-600/20 active:translate-y-0.5 transition-all cursor-pointer"
+            className="w-full sm:w-auto justify-center bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400 flex items-center gap-2 shadow-lg active:translate-y-0.5 transition-all cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-indigo-200" />
+            <Plus className="w-4 h-4 text-slate-950" />
             <span>Adicionar Novo Aluno</span>
           </button>
         </div>
@@ -183,9 +183,9 @@ export const ClassDashboard: React.FC<ClassDashboardProps> = ({
               <p className="text-xs text-slate-500">Mapeie ou adicione um aluno para visualizar a matriz de aprendizagem.</p>
               <button
                 onClick={onOpenNewStudentModal}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400/40 inline-flex items-center gap-2 shadow-xs cursor-pointer"
+                className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-none border border-indigo-400 inline-flex items-center gap-2 shadow-xs cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-white" />
+                <Plus className="w-4 h-4 text-slate-950" />
                 <span>Adicionar Novo Aluno</span>
               </button>
             </div>
@@ -266,9 +266,9 @@ export const ClassDashboard: React.FC<ClassDashboardProps> = ({
                       onSelectStudent(student.id);
                       onOpenTrailForStudent(student.id);
                     }}
-                    className="flex-1 min-w-[130px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider py-2 rounded-none flex items-center justify-center gap-1 transition-all cursor-pointer shadow-xs"
+                    className="flex-1 min-w-[130px] bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider py-2 rounded-none flex items-center justify-center gap-1 border border-indigo-400 transition-all cursor-pointer shadow-xs"
                   >
-                    <Route className="w-3.5 h-3.5 shrink-0" />
+                    <Route className="w-3.5 h-3.5 shrink-0 text-slate-950" />
                     <span>Trilha Ativa</span>
                   </button>
 
