@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { generateExerciseList } from './utils/proceduralGenerators';
 import { GENERATED_50_PER_AXIS_BANK } from './data/activityBankData';
+import { generateSimilarLiteracyActivity } from './data/literacyData';
 import { ParentReportModal } from './components/ParentReportModal';
 import { TextThemeGeneratorView } from './components/TextThemeGeneratorView';
 import { LiteracyTrailView } from './components/LiteracyTrailView';
@@ -2295,6 +2296,16 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   </select>
                 </div>
 
+                <button
+                  type="button"
+                  onClick={() => handleReplaceActivity(printActivity.id)}
+                  className="px-3.5 py-1.5 bg-amber-300 hover:bg-amber-200 text-slate-950 font-black border border-amber-400 text-xs rounded-xl shadow-xs transition flex items-center space-x-1.5 cursor-pointer shrink-0"
+                  title="Trocar esta atividade por outra proposta do mesmo eixo pedagógico"
+                >
+                  <RotateCcw className="w-4 h-4 text-slate-950 shrink-0" />
+                  <span className="hidden sm:inline">Trocar Atividade</span>
+                </button>
+
                 <button onClick={() => setShowPrintModal(false)} className="p-2 text-emerald-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 rounded-xl border border-emerald-300 cursor-pointer">
                   <X className="w-6 h-6" />
                 </button>
@@ -2617,6 +2628,11 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
           studentName={activeStudent?.name || '_______________________'}
           studentGrade={activeStudent?.grade || '1º Ano EF / Alfabetização'}
           onClose={() => setLiteracyPrintActivity(null)}
+          onSwapActivity={(act) => {
+            const newAct = generateSimilarLiteracyActivity(act);
+            setLiteracyPrintActivity(newAct);
+            notify(` Atividade lúdica trocada por uma nova proposta!`);
+          }}
         />
       )}
 

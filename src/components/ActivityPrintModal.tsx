@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Printer, Download, CheckSquare, FileText, FileCode, Type } from 'lucide-react';
+import { X, Printer, Download, CheckSquare, FileText, FileCode, Type, RotateCcw } from 'lucide-react';
 import { Activity, Student } from '../types';
 import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
 
@@ -8,6 +8,7 @@ interface ActivityPrintModalProps {
   onClose: () => void;
   activity: Activity | null;
   student: Student | null;
+  onReplaceActivity?: (activityId: string) => void;
 }
 
 export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
@@ -15,6 +16,7 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
   onClose,
   activity,
   student,
+  onReplaceActivity,
 }) => {
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('default');
 
@@ -68,6 +70,17 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
                 <option value="lowercase" className="bg-slate-900 text-white">Somente Minúsculas</option>
               </select>
             </div>
+
+            {onReplaceActivity && (
+              <button
+                onClick={() => onReplaceActivity(activity.id)}
+                className="bg-amber-300 hover:bg-amber-200 text-slate-950 font-black px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all border border-amber-400"
+                title="Trocar esta atividade por outra proposta pedagógica do mesmo eixo"
+              >
+                <RotateCcw className="w-4 h-4 text-slate-950" />
+                <span>Trocar Atividade</span>
+              </button>
+            )}
 
             <button
               onClick={handlePrint}

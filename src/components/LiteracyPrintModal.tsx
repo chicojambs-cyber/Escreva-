@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Printer, Download, X, Sparkles, CheckCircle2, Award, Palette, Heart, Sun, Search, Smile, BookOpen, Type } from 'lucide-react';
+import { Printer, Download, X, Sparkles, CheckCircle2, Award, Palette, Heart, Sun, Search, Smile, BookOpen, Type, RefreshCw } from 'lucide-react';
 import { LiteracyActivity } from '../data/literacyData';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -9,6 +9,7 @@ interface LiteracyPrintModalProps {
   studentName?: string;
   studentGrade?: string;
   onClose: () => void;
+  onSwapActivity?: (activity: LiteracyActivity) => void;
 }
 
 export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
@@ -16,6 +17,7 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
   studentName = '_______________________',
   studentGrade = '1º Ano EF / Alfabetização',
   onClose,
+  onSwapActivity,
 }) => {
   const printRef = useRef<HTMLDivElement>(null);
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('uppercase');
@@ -82,6 +84,17 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
                 <option value="default" className="bg-slate-900 text-white">Padrão (Língua Portuguesa)</option>
               </select>
             </div>
+
+            {onSwapActivity && (
+              <button
+                onClick={() => onSwapActivity(activity)}
+                className="bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs uppercase px-3 py-2 border border-slate-950 shadow-xs flex items-center gap-1.5 cursor-pointer"
+                title="Trocar por outra atividade com a mesma habilidade da BNCC"
+              >
+                <RefreshCw className="w-4 h-4 text-slate-950" />
+                <span className="hidden sm:inline">Trocar Atividade</span>
+              </button>
+            )}
 
             <button
               onClick={handlePrint}
