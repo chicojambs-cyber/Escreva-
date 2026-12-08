@@ -19,7 +19,8 @@ import {
   AlertCircle,
   Sparkles,
   ArrowRight,
-  Trash2
+  Trash2,
+  Download
 } from 'lucide-react';
 
 interface StudentProfileDashboardProps {
@@ -88,6 +89,15 @@ export const StudentProfileDashboard: React.FC<StudentProfileDashboardProps> = (
               <Route className="w-4 h-4 text-slate-950 shrink-0" />
               <span>Ver Trilha ({completedCount}/{totalCount})</span>
               <ArrowRight className="w-4 h-4 text-slate-950 shrink-0" />
+            </button>
+
+            <button
+              onClick={onOpenParentReport}
+              className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-emerald-500 flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+              title="Baixar histórico completo de atividades e relatório em PDF"
+            >
+              <Download className="w-4 h-4 text-slate-950 shrink-0" />
+              <span>Baixar Histórico (PDF)</span>
             </button>
 
             <button

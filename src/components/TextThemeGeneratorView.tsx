@@ -18,14 +18,16 @@ import {
   RefreshCw,
   Type
 } from 'lucide-react';
-import { ClassRoom, Student, GradeLevel } from '../types';
+import { ClassRoom, Student, GradeLevel, SchoolBranding } from '../types';
 import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
 import { generateInfiniteEssayTheme, GeneratedThemeData } from '../utils/proceduralGenerators';
+import { SchoolPrintHeader, SchoolPrintFooter } from './SchoolPrintHeader';
 
 interface TextThemeGeneratorViewProps {
   classes: ClassRoom[];
   students: Student[];
   onAttachToStudentProgress?: (studentId: string, themeTitle: string, genre: string) => void;
+  schoolBranding?: SchoolBranding | null;
 }
 
 const PRESET_THEMES = [
@@ -53,6 +55,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
   classes,
   students,
   onAttachToStudentProgress,
+  schoolBranding = null,
 }) => {
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('3º ano');
   const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || '');
@@ -145,24 +148,25 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
   const selectedClassObj = classes.find((c) => c.id === selectedClassId);
 
   const handlePrint = () => {
-    printElement('printable-a4-sheet');
+    printElement('theme-printable-a4-sheet');
   };
 
   const handleExportPDF = () => {
     const filename = `tema-redacao-${(generatedTheme?.title || 'producao-texto').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    exportToPDF('printable-a4-sheet', filename);
+    exportToPDF('theme-printable-a4-sheet', filename);
   };
 
   const handleExportDoc = () => {
     const filename = `tema-redacao-${(generatedTheme?.title || 'producao-texto').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    exportToDoc('printable-a4-sheet', generatedTheme?.title || 'Ficha de Produção de Texto', filename);
+    exportToDoc('theme-printable-a4-sheet', generatedTheme?.title || 'Ficha de Produção de Texto', filename);
   };
 
   const handleRegisterProgress = () => {
     if (!selectedStudentId) {
-      alert('Selecione um aluno para vincular este tema ao seu Acompanhamento de Evolução.');
+      setErrorMsg('Selecione um aluno da turma abaixo para vincular este tema ao seu Acompanhamento de Evolução.');
       return;
     }
+    setErrorMsg(null);
     if (onAttachToStudentProgress && generatedTheme) {
       onAttachToStudentProgress(selectedStudentId, generatedTheme.title, generatedTheme.genre);
       setAttachedSuccess(true);
@@ -174,25 +178,25 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
     <div className="space-y-6">
       
       {/* Console Header */}
-      <div className="bg-slate-900 border border-slate-800 text-white p-6 shadow-xl relative overflow-hidden">
+      <div className="bg-emerald-100/90 border border-emerald-200/90 text-slate-900 p-6 rounded-2xl shadow-xs relative overflow-hidden">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 flex items-center justify-center shrink-0">
-              <PenTool className="w-6 h-6 text-indigo-400" />
+            <div className="w-12 h-12 bg-emerald-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+              <PenTool className="w-6 h-6 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 font-mono">
+                <span className="bg-emerald-700 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full font-mono">
                   Gerador de Produção Textual
                 </span>
-                <span className="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5">
+                <span className="bg-emerald-200/90 text-emerald-950 border border-emerald-300 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
                   BNCC + Folha Pautada
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white mt-1 uppercase italic tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-black text-emerald-950 mt-1 uppercase italic tracking-tight">
                 Geração de Temas para Redação
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-emerald-800 mt-0.5">
                 Selecione o ano escolar, as habilidades desejadas e crie folhas de redação prontas para imprimir e entregar para os alunos.
               </p>
             </div>
@@ -204,7 +208,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left Column: Form Controls */}
-        <div className="lg:col-span-5 space-y-5 bg-white border border-slate-200 p-5 shadow-xs">
+        <div className="lg:col-span-5 space-y-5 bg-white border border-emerald-200/80 p-5 rounded-2xl shadow-xs">
           
           <form onSubmit={handleGenerateTheme} className="space-y-4">
             
@@ -217,7 +221,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 <select
                   value={selectedGrade}
                   onChange={(e) => setSelectedGrade(e.target.value as GradeLevel)}
-                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                  className="w-full bg-slate-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-slate-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:bg-white shadow-2xs"
                 >
                   <option value="1º ano">1º ano EF</option>
                   <option value="2º ano">2º ano EF</option>
@@ -234,7 +238,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 <select
                   value={selectedClassId}
                   onChange={(e) => setSelectedClassId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                  className="w-full bg-slate-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-slate-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:bg-white shadow-2xs"
                 >
                   <option value="">Geral (Sem turma específica)</option>
                   {classes.map((c) => (
@@ -255,7 +259,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 <select
                   value={genre}
                   onChange={(e) => setGenre(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                  className="w-full bg-slate-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-slate-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:bg-white shadow-2xs"
                 >
                   <option value="Narrativo">Narrativo (Conto / História)</option>
                   <option value="Carta">Carta / E-mail do Leitor</option>
@@ -273,7 +277,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 <select
                   value={lineCount}
                   onChange={(e) => setLineCount(Number(e.target.value))}
-                  className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white"
+                  className="w-full bg-slate-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-slate-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:bg-white shadow-2xs"
                 >
                   <option value={15}>15 Linhas (Iniciante)</option>
                   <option value={20}>20 Linhas (Padrão A4)</option>
@@ -292,7 +296,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 value={themeTitle}
                 onChange={(e) => setThemeTitle(e.target.value)}
                 placeholder="Digite um tema específico para a redação"
-                className="w-full bg-slate-50 border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white mb-2"
+                className="w-full bg-slate-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-slate-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:bg-white mb-2 shadow-2xs"
               />
 
               <div className="flex flex-wrap gap-1.5">
@@ -304,10 +308,10 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                       setThemeTitle(preset.title);
                       setGenre(preset.genre);
                     }}
-                    className={`text-[11px] font-medium px-2.5 py-1 border transition cursor-pointer ${
+                    className={`text-[11px] font-medium px-2.5 py-1 rounded-lg border transition cursor-pointer ${
                       themeTitle === preset.title
-                        ? 'bg-indigo-600 text-slate-950 border-indigo-700 font-bold'
-                        : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+                        ? 'bg-emerald-600 text-white border-emerald-700 font-bold shadow-2xs'
+                        : 'bg-emerald-50/70 text-emerald-950 border-emerald-200 hover:bg-emerald-100'
                     }`}
                   >
                     {preset.title}
@@ -321,7 +325,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 font-mono">
                 Habilidades BNCC Trabalhadas:
               </label>
-              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1 border border-slate-200 p-2 bg-slate-50">
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1 border border-emerald-200 p-2 bg-emerald-50/40 rounded-xl">
                 {BNCC_SKILLS_OPTIONS.map((sk) => {
                   const fullText = `${sk.code} - ${sk.label}`;
                   const isChecked = selectedSkills.includes(fullText);
@@ -329,20 +333,20 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                     <label
                       key={sk.code}
                       onClick={() => toggleSkill(fullText)}
-                      className={`flex items-start gap-2 p-1.5 border text-xs cursor-pointer transition ${
+                      className={`flex items-start gap-2 p-2 border text-xs rounded-lg cursor-pointer transition ${
                         isChecked
-                          ? 'bg-indigo-50 border-indigo-300 text-indigo-900 font-bold'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                          ? 'bg-emerald-100 border-emerald-300 text-emerald-950 font-bold shadow-2xs'
+                          : 'bg-white border-emerald-200/80 text-slate-700 hover:bg-emerald-50/80'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => {}}
-                        className="mt-0.5 rounded-none text-indigo-600 focus:ring-0"
+                        className="mt-0.5 rounded-md text-emerald-600 focus:ring-emerald-500"
                       />
                       <span>
-                        <strong className="font-mono text-indigo-700">{sk.code}</strong>: {sk.label}
+                        <strong className="font-mono text-emerald-700">{sk.code}</strong>: {sk.label}
                       </span>
                     </label>
                   );
@@ -360,7 +364,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 onChange={(e) => setCustomInstructions(e.target.value)}
                 rows={2}
                 placeholder="Ex: Dar atenção especial para introdução com personagem e desfecho positivo."
-                className="w-full bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-600 focus:bg-white resize-none"
+                className="w-full bg-slate-50 border border-emerald-200 px-3 py-2 text-xs text-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:bg-white resize-none shadow-2xs"
               />
             </div>
 
@@ -369,11 +373,11 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black text-xs uppercase tracking-wider py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 transition-all"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50 transition-all"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
+                    <Loader2 className="w-4 h-4 animate-spin text-white" />
                     <span>GERANDO FOLHA DE REDAÇÃO A4...</span>
                   </>
                 ) : (
@@ -388,24 +392,24 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 type="button"
                 onClick={handleSwapTheme}
                 disabled={isLoading}
-                className="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-xs uppercase tracking-wider py-2.5 flex items-center justify-center gap-2 border border-slate-700 cursor-pointer disabled:opacity-50 transition-all"
+                className="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-950 font-bold text-xs uppercase tracking-wider py-2.5 rounded-xl flex items-center justify-center gap-2 border border-emerald-300 cursor-pointer disabled:opacity-50 transition-all shadow-2xs"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-amber-300 ${isLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-emerald-700 ${isLoading ? 'animate-spin' : ''}`} />
                 <span>Trocar Atividade / Sortear Novo Tema Infinito</span>
               </button>
             </div>
           </form>
 
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-300 flex items-center gap-2 text-rose-800 text-xs font-medium">
+            <div className="p-3 bg-rose-50 border border-rose-300 rounded-xl flex items-center gap-2 text-rose-800 text-xs font-medium">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Vincular ao Acompanhamento de Evolução */}
-          <div className="border-t border-slate-200 pt-4 space-y-2 bg-slate-50 p-3.5 border border-slate-200">
-            <span className="text-[10px] font-black uppercase tracking-widest text-indigo-700 block font-mono">
+          <div className="border border-emerald-200/90 pt-4 space-y-2.5 bg-emerald-50/60 p-4 rounded-xl">
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-800 block font-mono">
               Acompanhamento de Evolução do Aluno
             </span>
             <p className="text-xs text-slate-600">
@@ -415,7 +419,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               <select
                 value={selectedStudentId}
                 onChange={(e) => setSelectedStudentId(e.target.value)}
-                className="flex-1 bg-white border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-indigo-600"
+                className="flex-1 bg-white border border-emerald-200 px-2.5 py-2 text-xs text-slate-900 font-semibold rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="">Selecione um aluno da turma</option>
                 {students.map((st) => (
@@ -429,7 +433,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 type="button"
                 onClick={handleRegisterProgress}
                 disabled={!generatedTheme}
-                className="bg-emerald-600 hover:bg-emerald-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider shrink-0 disabled:opacity-40 cursor-pointer flex items-center gap-1"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-3.5 py-2 text-xs uppercase tracking-wider rounded-lg shrink-0 disabled:opacity-40 cursor-pointer flex items-center gap-1 shadow-2xs transition-all"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Registrar</span>
@@ -437,7 +441,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
             </div>
 
             {attachedSuccess && (
-              <div className="p-2 bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+              <div className="p-2.5 bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold rounded-lg flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span>Tema cadastrado no Acompanhamento do Aluno {selectedStudentObj?.name}!</span>
               </div>
@@ -450,27 +454,27 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
         <div className="lg:col-span-7 space-y-4">
           
           {/* Action Toolbar for Sheet */}
-          <div className="bg-slate-900 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm border border-slate-800">
+          <div className="bg-emerald-100/90 text-slate-900 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs border border-emerald-200 rounded-2xl">
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-indigo-400 shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+              <FileText className="w-5 h-5 text-emerald-700 shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-950">
                 Folha A4 Pronta para Impressão e Entrega
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 font-mono">
               {/* Font Case Selector */}
-              <div className="flex items-center gap-1 bg-slate-900 px-2.5 py-1.5 border border-slate-700 text-xs font-bold text-white">
-                <Type className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                <span className="text-[10px] uppercase text-slate-400 font-extrabold hidden md:inline">Fonte:</span>
+              <div className="flex items-center gap-1 bg-white px-3 py-1.5 border border-emerald-300 rounded-xl text-xs font-bold text-emerald-900 shadow-2xs">
+                <Type className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span className="text-[10px] uppercase text-emerald-700 font-extrabold hidden md:inline">Fonte:</span>
                 <select
                   value={fontCase}
                   onChange={(e) => setFontCase(e.target.value as 'default' | 'uppercase' | 'lowercase')}
-                  className="bg-transparent text-amber-300 font-bold text-xs border-none focus:outline-none cursor-pointer"
+                  className="bg-transparent text-emerald-900 font-bold text-xs border-none focus:outline-none cursor-pointer"
                 >
-                  <option value="default" className="bg-slate-900 text-white">Padrão da Língua Portuguesa</option>
-                  <option value="uppercase" className="bg-slate-900 text-white">Apenas Maiúsculas (Caixa Alta)</option>
-                  <option value="lowercase" className="bg-slate-900 text-white">Somente Minúsculas</option>
+                  <option value="default" className="bg-white text-slate-900">Padrão da Língua Portuguesa</option>
+                  <option value="uppercase" className="bg-white text-slate-900">Apenas Maiúsculas (Caixa Alta)</option>
+                  <option value="lowercase" className="bg-white text-slate-900">Somente Minúsculas</option>
                 </select>
               </div>
 
@@ -478,91 +482,94 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 type="button"
                 onClick={handleSwapTheme}
                 disabled={isLoading}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                className="bg-white hover:bg-emerald-50 text-emerald-950 font-bold px-3.5 py-1.5 text-xs uppercase tracking-wider rounded-xl border border-emerald-300 flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                 title="Trocar por outra proposta similar gerada infinitamente"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-slate-950 ${isLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-emerald-700 ${isLoading ? 'animate-spin' : ''}`} />
                 <span>Trocar Atividade</span>
               </button>
 
               <button
                 type="button"
                 onClick={handlePrint}
-                className="bg-emerald-600 hover:bg-emerald-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-3.5 py-1.5 text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
                 title="Imprimir folha A4"
               >
-                <Printer className="w-3.5 h-3.5 text-slate-950" />
+                <Printer className="w-3.5 h-3.5 text-white" />
                 <span>Imprimir A4</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportPDF}
-                className="bg-indigo-600 hover:bg-indigo-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 font-black px-3.5 py-1.5 text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                 title="Exportar como arquivo PDF (.pdf)"
               >
-                <Download className="w-3.5 h-3.5 text-slate-950" />
+                <Download className="w-3.5 h-3.5 text-emerald-700" />
                 <span>.PDF</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportDoc}
-                className="bg-blue-600 hover:bg-blue-700 text-slate-950 font-black px-3 py-1.5 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 font-black px-3.5 py-1.5 text-xs uppercase tracking-wider rounded-xl flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                 title="Exportar como documento Word (.doc)"
               >
-                <FileCode className="w-3.5 h-3.5 text-slate-950" />
+                <FileCode className="w-3.5 h-3.5 text-emerald-700" />
                 <span>.DOC</span>
               </button>
             </div>
           </div>
 
           {/* Sheet Preview Container */}
-          <div className="bg-slate-100 p-2 sm:p-4 border border-slate-300 shadow-inner overflow-y-auto max-h-[850px]">
+          <div className="bg-emerald-50/40 p-2 sm:p-4 border border-emerald-200 rounded-2xl shadow-inner overflow-y-auto max-h-[850px]">
             
             {/* The Actual Printable A4 Sheet */}
             <div
-              id="printable-a4-sheet"
-              className={`p-6 sm:p-8 bg-white border-2 border-slate-900 space-y-4 text-slate-900 max-w-2xl mx-auto shadow-md print:max-w-none print:border-none print:shadow-none print:p-0 print:w-full font-sans ${
+              id="theme-printable-a4-sheet"
+              className={`p-6 sm:p-8 bg-white border-2 border-slate-900 space-y-4 text-slate-900 max-w-2xl mx-auto rounded-2xl shadow-md print:max-w-none print:border-none print:shadow-none print:p-0 print:w-full print:rounded-none font-sans ${
                 fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
               }`}
             >
-              {/* Header Box */}
+              {/* Cabeçalho White Label da Escola */}
+              <SchoolPrintHeader
+                school={
+                  schoolBranding ||
+                  (selectedClassObj?.schoolName
+                    ? {
+                        id: 'cls-inline',
+                        slug: 'unidade',
+                        name: selectedClassObj.schoolName,
+                        primaryColor: '#047857',
+                        secondaryColor: '#0f766e',
+                        slogan: '',
+                        manifesto: '',
+                        dpoContact: '[a preencher]',
+                        createdAt: '',
+                        updatedAt: ''
+                      }
+                    : null)
+                }
+                documentTitle="PROPOSTA DE PRODUÇÃO TEXTUAL"
+                rightMetaTop="DATA: ____/____/2027"
+                rightMetaBottom={`TURMA: ${selectedClassObj ? `${selectedClassObj.name}` : selectedGrade}`}
+              />
+
+              {/* Identificação do Aluno + Habilidades BNCC */}
               <div className="border-b-2 border-slate-900 pb-3 space-y-2">
-                <div className="flex justify-between items-start gap-4">
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <div className="flex items-baseline gap-2 border-b border-slate-900 pb-1 w-full">
-                      <span className="font-display font-black text-xs sm:text-sm text-slate-900 shrink-0 uppercase tracking-wider">
-                        ESCOLA:
-                      </span>
-                      <span className="flex-1 border-b border-slate-400 border-dashed text-xs font-bold text-slate-800">
-                        {selectedClassObj ? selectedClassObj.schoolName : ''}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-slate-800">
-                      <div>
-                        ALUNO(A): {selectedStudentObj ? selectedStudentObj.name : '___________________________'}
-                      </div>
-                      <div>
-                        TURMA: {selectedClassObj ? `${selectedClassObj.name} (${selectedClassObj.grade})` : selectedGrade}
-                      </div>
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-slate-800">
+                  <div>
+                    ALUNO(A): {selectedStudentObj ? selectedStudentObj.name : '___________________________'}
                   </div>
-
-                  <div className="text-right shrink-0">
-                    <span className="text-[9px] font-black uppercase text-indigo-700 tracking-widest block">
-                      Escreva+ Redação
-                    </span>
-                    <p className="text-xs font-bold text-slate-900 mt-1">DATA: ____/____/2026</p>
+                  <div>
+                    TURMA: {selectedClassObj ? `${selectedClassObj.name} (${selectedClassObj.grade})` : selectedGrade}
                   </div>
                 </div>
 
-                {/* BNCC Skills Code Header */}
                 <div className="pt-1 text-[10px] text-slate-600 font-mono flex items-center gap-1 flex-wrap">
                   <strong className="text-slate-900 uppercase">Habilidades Trabalhadas:</strong>
                   {(generatedTheme?.skills || selectedSkills).map((s, i) => (
-                    <span key={i} className="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded-none font-bold">
+                    <span key={i} className="bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-bold text-emerald-950">
                       {s.split('-')[0].trim()}
                     </span>
                   ))}
@@ -570,8 +577,8 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               </div>
 
               {/* Title of Text Production Prompt */}
-              <div className="bg-slate-900 text-white p-3 text-center rounded-none shadow-xs">
-                <span className="text-[9px] font-black uppercase tracking-widest text-indigo-300 block font-mono">
+              <div className="bg-emerald-900 text-white p-3.5 text-center rounded-xl shadow-xs">
+                <span className="text-[9px] font-black uppercase tracking-widest text-emerald-200 block font-mono">
                   PROPOSTA DE PRODUÇÃO DE TEXTO ({generatedTheme?.genre || genre})
                 </span>
                 <h2 className="text-base sm:text-lg font-black uppercase italic tracking-tight text-white mt-0.5">
@@ -580,8 +587,8 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               </div>
 
               {/* Context Text & Trigger Questions */}
-              <div className="border border-slate-900 p-3.5 space-y-2 bg-slate-50/50">
-                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-800 block font-mono border-b border-slate-300 pb-1">
+              <div className="border border-emerald-800 p-3.5 space-y-2 bg-emerald-50/40 rounded-xl">
+                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-900 block font-mono border-b border-emerald-200 pb-1">
                   Texto Estímulo &amp; Orientações para a Escrita:
                 </span>
                 <p className="text-xs text-slate-900 font-medium leading-relaxed italic">
@@ -606,8 +613,8 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               </div>
 
               {/* Guia de Rascunho Rápido / Planejamento do Autor */}
-              <div className="border border-slate-400 p-2.5 bg-indigo-50/30 text-xs space-y-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-900 font-mono block">
+              <div className="border border-emerald-300 p-2.5 bg-emerald-50/60 text-xs space-y-1 rounded-xl">
+                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-950 font-mono block">
                   Guia do Autor (Planeje seu texto antes de começar):
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-800">
@@ -643,8 +650,8 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
               <div className="border-t-2 border-slate-900 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 
                 {/* Student Checklist */}
-                <div className="border border-slate-300 p-2.5 bg-slate-50 space-y-1">
-                  <span className="text-[10px] font-black uppercase text-indigo-900 font-mono block">
+                <div className="border border-slate-300 p-2.5 bg-slate-50 space-y-1 rounded-xl">
+                  <span className="text-[10px] font-black uppercase text-emerald-900 font-mono block">
                     Autoavaliação do Aluno (Marque [X]):
                   </span>
                   <div className="space-y-1 text-[11px] text-slate-800">
@@ -655,7 +662,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                       'Revisou antes de entregar'
                     ]).map((item, idx) => (
                       <div key={idx} className="flex items-center gap-1.5">
-                        <span className="w-3.5 h-3.5 border border-slate-800 bg-white inline-block"></span>
+                        <span className="w-3.5 h-3.5 border border-slate-800 bg-white inline-block rounded-xs"></span>
                         <span>{item}</span>
                       </div>
                     ))}
@@ -663,7 +670,7 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 </div>
 
                 {/* Teacher Grade / Visto Box */}
-                <div className="border border-slate-900 p-2.5 bg-white flex flex-col justify-between">
+                <div className="border border-slate-900 p-2.5 bg-white flex flex-col justify-between rounded-xl">
                   <div>
                     <span className="text-[10px] font-black uppercase text-slate-900 font-mono block">
                       Visto &amp; Avaliação da Professora:
@@ -680,6 +687,11 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 </div>
 
               </div>
+
+              <SchoolPrintFooter
+                school={schoolBranding}
+                rightText="Produção Textual • Escreva+"
+              />
 
             </div>
 

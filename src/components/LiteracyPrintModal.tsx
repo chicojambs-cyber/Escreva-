@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Printer, Download, X, Sparkles, CheckCircle2, Award, Palette, Heart, Sun, Search, Smile, BookOpen, Type, RefreshCw } from 'lucide-react';
 import { LiteracyActivity } from '../data/literacyData';
+import { SchoolBranding } from '../types';
+import { SchoolPrintHeader, SchoolPrintFooter } from './SchoolPrintHeader';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -10,6 +12,7 @@ interface LiteracyPrintModalProps {
   studentGrade?: string;
   onClose: () => void;
   onSwapActivity?: (activity: LiteracyActivity) => void;
+  schoolBranding?: SchoolBranding | null;
 }
 
 export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
@@ -18,6 +21,7 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
   studentGrade = '1º Ano EF / Alfabetização',
   onClose,
   onSwapActivity,
+  schoolBranding = null,
 }) => {
   const printRef = useRef<HTMLDivElement>(null);
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('uppercase');
@@ -51,62 +55,64 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto print:p-0 print:bg-white print:static">
-      <div className="bg-white border-2 border-slate-900 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl rounded-none overflow-hidden print:max-h-none print:shadow-none print:border-none print:w-full">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto print:p-0 print:bg-white print:static">
+      <div className="bg-white border border-emerald-200 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl rounded-3xl overflow-hidden print:rounded-none print:max-h-none print:shadow-none print:border-none print:w-full">
         
         {/* Modal Action Bar (Hidden when printing) */}
-        <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-pink-600 text-white p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 print:hidden shrink-0">
-          <div className="flex items-center gap-2">
-            <Palette className="w-5 h-5 text-yellow-300 shrink-0" />
+        <div className="bg-emerald-700 text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 print:hidden shrink-0 border-b border-emerald-800">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Palette className="w-5 h-5 text-emerald-100" />
+            </div>
             <div>
-              <h3 className="font-black text-sm sm:text-base uppercase tracking-tight flex items-center gap-2 flex-wrap">
+              <h3 className="font-black text-sm sm:text-base tracking-tight flex items-center gap-2 flex-wrap">
                 Ficha Lúdica de Alfabetização A4
-                <span className="bg-yellow-300 text-slate-950 text-[10px] px-2 py-0.5 rounded-full font-black">
+                <span className="bg-white/20 text-white border border-white/30 text-[11px] px-2.5 py-0.5 rounded-full font-bold">
                   BNCC {activity.bnccCode}
                 </span>
               </h3>
-              <p className="text-[11px] text-purple-100 font-medium">Pronta para impressão, com desenhos para colorir e caixas de escrita.</p>
+              <p className="text-[11px] text-emerald-100 font-medium">Pronta para impressão, com desenhos para colorir e caixas de escrita.</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Font Case Selector */}
-            <div className="flex items-center gap-1 bg-slate-900/90 text-white px-2.5 py-1 border border-purple-300/40 text-xs font-bold">
-              <Type className="w-4 h-4 text-yellow-300 shrink-0" />
-              <span className="text-[10px] uppercase text-purple-200 font-extrabold hidden md:inline">Fonte:</span>
+            <div className="flex items-center gap-1.5 bg-white/15 text-white px-3 py-1.5 rounded-xl border border-emerald-300/40 text-xs font-bold">
+              <Type className="w-4 h-4 text-emerald-100 shrink-0" />
+              <span className="text-[11px] uppercase text-emerald-100 font-bold hidden md:inline">Fonte:</span>
               <select
                 value={fontCase}
                 onChange={(e) => setFontCase(e.target.value as 'default' | 'uppercase' | 'lowercase')}
-                className="bg-transparent text-yellow-300 font-black text-xs border-none focus:outline-none cursor-pointer"
+                className="bg-transparent text-white font-bold text-xs border-none focus:outline-none cursor-pointer"
               >
-                <option value="uppercase" className="bg-slate-900 text-white">Apenas Maiúsculas (Caixa Alta / Bastão)</option>
-                <option value="lowercase" className="bg-slate-900 text-white">Somente Minúsculas</option>
-                <option value="default" className="bg-slate-900 text-white">Padrão (Língua Portuguesa)</option>
+                <option value="uppercase" className="bg-white text-slate-900">Apenas Maiúsculas (Caixa Alta / Bastão)</option>
+                <option value="lowercase" className="bg-white text-slate-900">Somente Minúsculas</option>
+                <option value="default" className="bg-white text-slate-900">Padrão (Língua Portuguesa)</option>
               </select>
             </div>
 
             {onSwapActivity && (
               <button
                 onClick={() => onSwapActivity(activity)}
-                className="bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs uppercase px-3 py-2 border border-slate-950 shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-emerald-800/70 hover:bg-emerald-800 text-emerald-50 font-bold text-xs px-3 py-2 rounded-xl border border-emerald-400/40 shadow-xs flex items-center gap-1.5 cursor-pointer transition"
                 title="Trocar por outra atividade com a mesma habilidade da BNCC"
               >
-                <RefreshCw className="w-4 h-4 text-slate-950" />
+                <RefreshCw className="w-4 h-4 text-emerald-200" />
                 <span className="hidden sm:inline">Trocar Atividade</span>
               </button>
             )}
 
             <button
               onClick={handlePrint}
-              className="bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs uppercase px-3 py-2 border border-slate-950 shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="bg-white hover:bg-emerald-50 text-emerald-950 font-black text-xs px-3.5 py-2 rounded-xl border border-white shadow-xs flex items-center gap-1.5 cursor-pointer transition"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-4 h-4 text-emerald-700" />
               <span className="hidden sm:inline">Imprimir (A4)</span>
             </button>
 
             <button
               onClick={handleDownloadPdf}
-              className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs uppercase px-3 py-2 border border-slate-950 shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-2 rounded-xl border border-emerald-300/50 shadow-xs flex items-center gap-1.5 cursor-pointer transition"
             >
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">PDF</span>
@@ -114,7 +120,8 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
 
             <button
               onClick={onClose}
-              className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-none transition cursor-pointer"
+              className="p-2 text-white/90 hover:text-white hover:bg-white/15 rounded-xl transition cursor-pointer"
+              title="Fechar visualização"
             >
               <X className="w-5 h-5" />
             </button>
@@ -127,45 +134,27 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
             fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
           }`}>
             
-            {/* Header / School Branding */}
-            <div className="border-b-2 border-slate-900 pb-4 space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-purple-600 text-white font-black flex items-center justify-center text-sm border-2 border-slate-900 shadow-xs">
-                    E+
-                  </div>
-                  <div>
-                    <h1 className="text-xl font-black uppercase tracking-tight text-slate-900 italic">
-                      Escreva+ • Trilha Lúdica de Alfabetização
-                    </h1>
-                    <p className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">
-                      Atividade de Apropriação da Escrita • {activity.stage}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right border-l-2 border-slate-900 pl-4 py-1">
-                  <span className="bg-purple-100 text-purple-900 font-black text-xs px-2.5 py-1 border border-purple-400 inline-block uppercase">
-                    BNCC {activity.bnccCode}
-                  </span>
-                  <p className="text-[9px] font-bold text-slate-500 mt-1 max-w-[160px]">
-                    {activity.bnccDescription}
-                  </p>
-                </div>
-              </div>
+            {/* Header / School Branding White Label */}
+            <div className="pb-2 space-y-3">
+              <SchoolPrintHeader
+                school={schoolBranding}
+                documentTitle={`ALFABETIZAÇÃO • ${activity.stage.toUpperCase()}`}
+                rightMetaTop={`BNCC ${activity.bnccCode}`}
+                rightMetaBottom={activity.bnccDescription}
+              />
 
               {/* Student Info Box */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-purple-50/60 p-3 border border-purple-200 text-xs font-bold text-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 text-xs font-bold text-slate-800">
                 <div>
-                  <span className="text-[10px] text-purple-700 uppercase font-black block">Aluno(a):</span>
-                  <p className="font-extrabold text-slate-900 underline decoration-purple-400 underline-offset-4">{studentName}</p>
+                  <span className="text-[11px] text-emerald-800 uppercase font-black block">Aluno(a):</span>
+                  <p className="font-extrabold text-slate-900 underline decoration-emerald-400 underline-offset-4">{studentName}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-purple-700 uppercase font-black block">Turma / Fase:</span>
+                  <span className="text-[11px] text-emerald-800 uppercase font-black block">Turma / Fase:</span>
                   <p className="font-extrabold text-slate-900">{studentGrade}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-purple-700 uppercase font-black block">Data &amp; Professor(a):</span>
+                  <span className="text-[11px] text-emerald-800 uppercase font-black block">Data &amp; Professor(a):</span>
                   <p className="font-extrabold text-slate-900">____ / ____ / 2026</p>
                 </div>
               </div>
@@ -183,7 +172,7 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
               </div>
 
               {/* Instruction Box in Large Clear Box */}
-              <div className="bg-amber-50 border-2 border-amber-400 p-4 rounded-none space-y-1.5">
+              <div className="bg-amber-50/80 border-2 border-amber-400 p-4 rounded-xl space-y-1.5">
                 <div className="flex items-center gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
                   <Sparkles className="w-4 h-4 text-amber-600" />
                   <span>INSTRUÇÕES PARA O(A) ALUNO(A):</span>
@@ -191,8 +180,8 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
                 <p className="text-xs sm:text-sm font-extrabold text-slate-900 whitespace-pre-line leading-relaxed tracking-wide font-mono">
                   {activity.printableTask.instructionText}
                 </p>
-                <div className="pt-2 text-[11px] font-bold text-purple-900 bg-purple-100/80 p-2 border border-purple-300 flex items-center gap-2">
-                  <Palette className="w-4 h-4 text-purple-700 shrink-0" />
+                <div className="pt-2 text-[11px] font-bold text-emerald-950 bg-emerald-100/80 p-2.5 rounded-lg border border-emerald-300 flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-emerald-700 shrink-0" />
                   <span>DICA DE COLORIR: {activity.printableTask.coloringGuide}</span>
                 </div>
               </div>
@@ -200,17 +189,17 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
 
             {/* Word Hunt Grid if applicable */}
             {activity.printableTask.wordHuntGrid && (
-              <div className="bg-white border-2 border-slate-900 p-4 space-y-3 text-center">
+              <div className="bg-white border-2 border-slate-900 rounded-xl p-4 space-y-3 text-center">
                 <h3 className="font-black text-xs uppercase text-slate-900 tracking-wider">
                   🔍 CAÇA-PALAVRAS LÚDICO DE FIGURAS
                 </h3>
-                <div className="inline-block border-2 border-slate-900 bg-slate-100 p-2">
+                <div className="inline-block border-2 border-slate-900 rounded-lg bg-slate-100 p-2">
                   <div className="grid grid-cols-8 gap-1 font-mono font-black text-base sm:text-lg">
                     {activity.printableTask.wordHuntGrid.map((row, rIdx) =>
                       row.map((cell, cIdx) => (
                         <div
                           key={`cell_${rIdx}_${cIdx}`}
-                          className="w-7 h-7 sm:w-9 sm:h-9 bg-white border border-slate-300 flex items-center justify-center text-slate-900 font-bold hover:bg-yellow-200 transition"
+                          className="w-7 h-7 sm:w-9 sm:h-9 bg-white border border-slate-300 rounded-md flex items-center justify-center text-slate-900 font-bold hover:bg-emerald-100 transition"
                         >
                           {cell}
                         </div>
@@ -226,20 +215,20 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
               {activity.printableTask.items.map((item, index) => (
                 <div
                   key={item.id}
-                  className="border-2 border-slate-900 p-4 bg-white space-y-3 relative group hover:border-purple-600 transition"
+                  className="border-2 border-slate-900 rounded-xl p-4 bg-white space-y-3 relative group hover:border-emerald-600 transition"
                 >
                   {/* Number Badge */}
-                  <div className="absolute top-2 right-2 w-6 h-6 bg-slate-900 text-white font-black text-xs flex items-center justify-center rounded-none">
+                  <div className="absolute top-2.5 right-2.5 w-6 h-6 bg-slate-900 text-white font-black text-xs flex items-center justify-center rounded-lg">
                     {index + 1}
                   </div>
 
                   {/* Icon & Label */}
                   <div className="flex items-center gap-3">
-                    <div className="w-14 h-14 bg-purple-50 border-2 border-slate-900 flex items-center justify-center text-3xl shrink-0 shadow-xs">
+                    <div className="w-14 h-14 bg-emerald-50 border-2 border-slate-900 rounded-xl flex items-center justify-center text-3xl shrink-0 shadow-xs">
                       {item.iconEmoji}
                     </div>
                     <div>
-                      <span className="text-[10px] font-black uppercase text-purple-700 block tracking-widest">
+                      <span className="text-[11px] font-black uppercase text-emerald-800 block tracking-widest">
                         {item.soundTip}
                       </span>
                       <h4 className="font-black text-base text-slate-900 uppercase tracking-tight">
@@ -303,9 +292,9 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
             </div>
 
             {/* Extra Creative Draw & Write Area */}
-            <div className="border-2 border-slate-900 p-4 sm:p-6 bg-purple-50/40 space-y-3">
+            <div className="border-2 border-slate-900 rounded-xl p-4 sm:p-6 bg-emerald-50/40 space-y-3">
               <div className="flex items-center gap-2 font-black text-xs sm:text-sm text-slate-900 uppercase">
-                <Palette className="w-5 h-5 text-purple-700" />
+                <Palette className="w-5 h-5 text-emerald-700" />
                 <span>DESAFIO DE DESENHO E ESCRITA ESPONTÂNEA</span>
               </div>
               <p className="text-xs font-bold text-slate-700">
@@ -313,15 +302,15 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
               </p>
 
               {/* Large Drawing Box with Grid / Dashed lines */}
-              <div className="h-32 sm:h-40 bg-white border-2 border-slate-900 border-dashed relative flex items-center justify-center p-4">
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest pointer-events-none select-none">
+              <div className="h-32 sm:h-40 bg-white border-2 border-slate-900 border-dashed rounded-xl relative flex items-center justify-center p-4">
+                <span className="text-[11px] font-black text-slate-300 uppercase tracking-widest pointer-events-none select-none">
                   [ ESPAÇO PARA O ALUNO DESENHAR E COLORIR AQUI ]
                 </span>
               </div>
 
               {/* Caligraphy Line */}
               <div className="pt-2 space-y-2">
-                <span className="text-[10px] font-black text-slate-700 uppercase">ESCREVA O NOME DO SEU DESENHO EM CAIXA ALTA:</span>
+                <span className="text-[11px] font-black text-slate-700 uppercase">ESCREVA O NOME DO SEU DESENHO EM CAIXA ALTA:</span>
                 <div className="border-b-2 border-slate-900 h-8 flex items-end font-mono text-base font-black tracking-widest text-slate-900 px-2">
                   ____________________________________________________________________
                 </div>
@@ -332,34 +321,39 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
             <div className="border-t-2 border-slate-900 pt-4 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-purple-700" />
+                  <Award className="w-4 h-4 text-emerald-700" />
                   AVALIAÇÃO FORMATIVA DOCENTE (RUBRICA BNCC)
                 </span>
-                <span className="text-[10px] font-bold text-slate-500 uppercase">Escreva+ • Intervenção Pedagógica</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase">Escreva+ • Intervenção Pedagógica</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {activity.evaluationCriteria.map((crit, idx) => (
-                  <div key={crit.id} className="bg-white border border-slate-300 p-2 space-y-1 text-[11px]">
-                    <span className="font-extrabold text-purple-800 block">
+                  <div key={crit.id} className="bg-white border border-slate-300 rounded-xl p-2.5 space-y-1 text-[11px]">
+                    <span className="font-extrabold text-emerald-800 block">
                       {idx + 1}. [{crit.bnccRef}]
                     </span>
                     <p className="text-slate-700 leading-tight">{crit.question}</p>
-                    <div className="flex items-center gap-3 pt-1 text-[10px] font-bold text-slate-600">
+                    <div className="flex items-center gap-3 pt-1 text-[11px] font-bold text-slate-600">
                       <label className="flex items-center gap-1 cursor-pointer">
-                        <input type="checkbox" className="rounded-none border-slate-400" /> Sim
+                        <input type="checkbox" className="rounded border-slate-400" /> Sim
                       </label>
                       <label className="flex items-center gap-1 cursor-pointer">
-                        <input type="checkbox" className="rounded-none border-slate-400" /> Parcial
+                        <input type="checkbox" className="rounded border-slate-400" /> Parcial
                       </label>
                       <label className="flex items-center gap-1 cursor-pointer">
-                        <input type="checkbox" className="rounded-none border-slate-400" /> Não
+                        <input type="checkbox" className="rounded border-slate-400" /> Não
                       </label>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
+
+            <SchoolPrintFooter
+              school={schoolBranding}
+              rightText={`BNCC ${activity.bnccCode} • Página 1 de 1`}
+            />
 
           </div>
         </div>

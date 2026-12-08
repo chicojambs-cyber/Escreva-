@@ -1,11 +1,14 @@
-const CACHE_NAME = 'escreva-plus-v3';
+const CACHE_NAME = 'escreva-plus-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/icon.svg',
+  '/favicon.ico',
   '/logo.png',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
+  '/pwa-maskable-512x512.png',
   '/favicon.png',
   '/apple-touch-icon.png'
 ];

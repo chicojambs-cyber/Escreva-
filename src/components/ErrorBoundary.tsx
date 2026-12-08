@@ -24,10 +24,6 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private handleReset = () => {
-    try {
-      localStorage.removeItem('escreva_plus_students');
-      localStorage.removeItem('escreva_plus_custom_acts');
-    } catch (e) {}
     window.location.reload();
   };
 

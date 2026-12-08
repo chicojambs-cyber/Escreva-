@@ -30,7 +30,8 @@ import {
   Zap,
   Trophy,
   Flame,
-  Check
+  Check,
+  Download
 } from 'lucide-react';
 
 interface ActivityTrailViewProps {
@@ -41,6 +42,7 @@ interface ActivityTrailViewProps {
   onOpenDiagnosticModal: () => void;
   onReplaceActivity: (trailItemId: string) => void;
   onDeleteStudent?: (studentId: string, studentName: string) => void;
+  onOpenParentReport?: () => void;
 }
 
 export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
@@ -51,6 +53,7 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
   onOpenDiagnosticModal,
   onReplaceActivity,
   onDeleteStudent,
+  onOpenParentReport,
 }) => {
   const approvedCount = student.trail.filter((t) => t.status === 'aprovada' || (t.status as string) === 'approved').length;
   const totalSteps = student.trail.length;
@@ -89,7 +92,18 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {onOpenParentReport && (
+              <button
+                onClick={onOpenParentReport}
+                className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-emerald-500 flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+                title="Baixar histórico completo de atividades e relatório em PDF"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-950 shrink-0" />
+                <span>Baixar Histórico (PDF)</span>
+              </button>
+            )}
+
             <button
               onClick={onOpenDiagnosticModal}
               className="flex-1 sm:flex-initial justify-center bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase tracking-wider px-3.5 py-2.5 rounded-none border border-indigo-400 flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
@@ -187,7 +201,7 @@ export const ActivityTrailView: React.FC<ActivityTrailViewProps> = ({
                   )}
 
                   <span>
-                    {(item as any).levelTitle ? `Nível ${idx + 1}` : `Etapa ${item.order}`}
+                    {(item as any).levelTitle ? `Nível ${idx + 1}: ${(item as any).levelTitle}` : `Etapa ${item.order}`}
                   </span>
                 </div>
 

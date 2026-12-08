@@ -123,40 +123,38 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
       
       {/* Swap Notification Feedback Banner */}
       {swapNotification && (
-        <div className="bg-amber-300 text-slate-950 border-2 border-slate-950 p-4 font-black text-xs uppercase flex items-center justify-between shadow-md animate-fadeIn">
+        <div className="bg-emerald-100 text-emerald-950 border border-emerald-300 rounded-2xl p-4 font-bold text-xs flex items-center justify-between shadow-sm animate-fadeIn">
           <div className="flex items-center gap-2">
-            <RefreshCw className="w-4 h-4 text-slate-950 animate-spin" />
+            <RefreshCw className="w-4 h-4 text-emerald-700 animate-spin" />
             <span>{swapNotification}</span>
           </div>
           <button 
             onClick={() => setSwapNotification(null)} 
-            className="font-black text-xs px-2 py-0.5 border-2 border-slate-950 bg-white hover:bg-slate-100 cursor-pointer"
+            className="font-black text-xs px-2.5 py-1 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 cursor-pointer"
           >
             ✕
           </button>
         </div>
       )}
 
-      {/* Top Header Banner: Lúdica Literacy Focus */}
-      <div className="bg-gradient-to-r from-purple-800 via-indigo-800 to-pink-700 text-white border-2 border-slate-900 p-6 sm:p-8 shadow-md relative overflow-hidden">
-        <div className="absolute top-0 right-0 transform translate-x-8 -translate-y-8 w-64 h-64 bg-yellow-300/10 rounded-full blur-2xl pointer-events-none"></div>
-        
+      {/* Top Header Banner: Soft Emerald Literacy Focus */}
+      <div className="bg-gradient-to-r from-emerald-100/90 via-emerald-50 to-teal-50 text-slate-900 border border-emerald-300/80 rounded-3xl p-6 sm:p-8 shadow-xs relative overflow-hidden">
         <div className="relative z-10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-yellow-300 text-slate-950 font-black flex items-center justify-center text-xl border-2 border-slate-950 shadow-sm shrink-0">
-                <Palette className="w-6 h-6 text-slate-950" />
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 bg-emerald-600 text-white font-black flex items-center justify-center text-xl rounded-2xl shadow-sm shrink-0">
+                <Palette className="w-6 h-6 text-white" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight italic">
+                  <h1 className="text-2xl sm:text-3xl font-display font-black tracking-tight text-emerald-950">
                     Trilha Lúdica de Alfabetização
                   </h1>
-                  <span className="bg-yellow-300 text-slate-950 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 border border-slate-950">
+                  <span className="bg-emerald-200/90 text-emerald-950 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-emerald-300">
                     BNCC Anos Iniciais
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-purple-100 font-bold max-w-2xl mt-1">
+                <p className="text-xs sm:text-sm text-slate-700 font-medium max-w-2xl mt-1">
                   Atividades ilustradas, desenhos para colorir, caça-palavras e cantinhos de sílabas focados na apropriação da escrita alfabética.
                 </p>
               </div>
@@ -164,47 +162,47 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
             {/* Active Student Context pill */}
             {activeStudent ? (
-              <div className="bg-white/10 backdrop-blur-md border-2 border-white/30 p-3 text-xs space-y-1">
+              <div className="bg-white/95 border border-emerald-200 rounded-2xl p-3.5 text-xs space-y-1 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] uppercase font-black tracking-widest text-yellow-300 block">Aluno em Foco:</span>
-                  <span className="bg-purple-900 text-purple-100 text-[10px] px-2 py-0.5 font-mono border border-purple-400">Classificação Psicogenética</span>
+                  <span className="text-[11px] uppercase font-black tracking-wider text-emerald-800 block">Aluno em Foco:</span>
+                  <span className="bg-emerald-100 text-emerald-900 text-[11px] px-2 py-0.5 rounded-md font-bold border border-emerald-200">Psicogênese</span>
                 </div>
-                <p className="font-extrabold text-white text-sm">{activeStudent.name} ({activeStudent.grade || '1º Ano EF'})</p>
-                <div className="text-[11px] text-purple-100 font-mono space-y-0.5">
+                <p className="font-extrabold text-slate-900 text-sm">{activeStudent.name} ({activeStudent.grade || '1º Ano EF'})</p>
+                <div className="text-[11px] text-slate-700 space-y-0.5">
                   <div>
-                    Ponto A (Hipótese de Escrita): <strong className="text-yellow-300">{activeStudent.writingHypothesis || 'Silábica Sem Valor Sonoro'}</strong>
+                    Ponto A: <strong className="text-emerald-900">{activeStudent.writingHypothesis || 'Silábica Sem Valor Sonoro'}</strong>
                   </div>
                   {activeStudent.targetWritingHypothesis && (
-                    <div className="text-emerald-300 font-bold">
-                      ➔ Ponto B Esperado: <strong className="text-white">{activeStudent.targetWritingHypothesis}</strong>
+                    <div className="text-emerald-800 font-bold">
+                      ➔ Ponto B: <strong>{activeStudent.targetWritingHypothesis}</strong>
                     </div>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="bg-yellow-300 text-slate-950 px-3 py-1.5 font-black text-xs uppercase tracking-wider border border-slate-950">
+              <div className="bg-white/90 text-emerald-900 px-3.5 py-2 rounded-xl font-bold text-xs border border-emerald-200 shadow-2xs">
                 Apropriação do Sistema de Escrita
               </div>
             )}
           </div>
 
           {/* Quick Stats Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs font-mono">
-            <div className="bg-purple-900/60 p-2.5 border border-purple-400/40 space-y-1">
-              <span className="text-[10px] text-purple-200 font-bold uppercase block">Estágios Psicogenéticos</span>
-              <strong className="text-yellow-300 text-sm font-black">5 Fases (Pré ao Alfabético)</strong>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
+            <div className="bg-white/90 p-3 rounded-xl border border-emerald-200 space-y-0.5 shadow-2xs">
+              <span className="text-[11px] text-emerald-800 font-bold uppercase block">Estágios Psicogenéticos</span>
+              <strong className="text-slate-900 text-sm font-black">5 Fases (Pré ao Alfabético)</strong>
             </div>
-            <div className="bg-purple-900/60 p-2.5 border border-purple-400/40 space-y-1">
-              <span className="text-[10px] text-purple-200 font-bold uppercase block">Recursos Lúdicos</span>
-              <strong className="text-yellow-300 text-sm font-black">Desenhos, Rimas &amp; Sílabas</strong>
+            <div className="bg-white/90 p-3 rounded-xl border border-emerald-200 space-y-0.5 shadow-2xs">
+              <span className="text-[11px] text-emerald-800 font-bold uppercase block">Recursos Lúdicos</span>
+              <strong className="text-slate-900 text-sm font-black">Desenhos, Rimas &amp; Sílabas</strong>
             </div>
-            <div className="bg-purple-900/60 p-2.5 border border-purple-400/40 space-y-1">
-              <span className="text-[10px] text-purple-200 font-bold uppercase block">Alinhamento Pedagógico</span>
-              <strong className="text-yellow-300 text-sm font-black">BNCC EF01LP / EF12LP</strong>
+            <div className="bg-white/90 p-3 rounded-xl border border-emerald-200 space-y-0.5 shadow-2xs">
+              <span className="text-[11px] text-emerald-800 font-bold uppercase block">Alinhamento Pedagógico</span>
+              <strong className="text-slate-900 text-sm font-black">BNCC EF01LP / EF12LP</strong>
             </div>
-            <div className="bg-purple-900/60 p-2.5 border border-purple-400/40 space-y-1">
-              <span className="text-[10px] text-purple-200 font-bold uppercase block">Formato de Saída</span>
-              <strong className="text-yellow-300 text-sm font-black">Impressão A4 &amp; Treino Tela</strong>
+            <div className="bg-white/90 p-3 rounded-xl border border-emerald-200 space-y-0.5 shadow-2xs">
+              <span className="text-[11px] text-emerald-800 font-bold uppercase block">Formato de Saída</span>
+              <strong className="text-slate-900 text-sm font-black">Impressão A4 &amp; Treino Tela</strong>
             </div>
           </div>
         </div>
@@ -213,8 +211,8 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
       {/* Stage Selector Tabs */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-lg font-black uppercase text-slate-900 tracking-tight flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-purple-700" />
+          <h2 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-emerald-600" />
             1. Selecione a Fase da Psicogênese (BNCC)
           </h2>
 
@@ -223,16 +221,16 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
             <button
               type="button"
               onClick={() => setShowPsychoModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-900 text-purple-100 hover:bg-purple-950 font-black text-xs border-2 border-purple-700 shadow-xs transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 font-bold text-xs rounded-xl border border-emerald-300 shadow-2xs transition cursor-pointer"
               title="Abrir Tabela Completa da Psicogênese da Escrita (Ferreiro & Teberosky)"
             >
-              <Table className="w-4 h-4 text-yellow-300" />
+              <Table className="w-4 h-4 text-emerald-700" />
               <span>Tabela Psicogênese (Ferreiro)</span>
             </button>
 
             {/* BNCC Skill Filter Dropdown */}
-            <div className="flex items-center gap-2 bg-white px-3 py-1.5 border-2 border-slate-900">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">BNCC:</span>
+            <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-emerald-200 shadow-2xs">
+              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800">BNCC:</span>
               <select
                 value={selectedBncc}
                 onChange={(e) => setSelectedBncc(e.target.value)}
@@ -255,13 +253,13 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <button
             onClick={() => setSelectedStage('Todos')}
-            className={`p-3 text-left border-2 transition cursor-pointer ${
+            className={`p-3.5 text-left rounded-2xl border transition cursor-pointer ${
               selectedStage === 'Todos'
-                ? 'bg-slate-900 text-white border-slate-900 font-black shadow-md'
-                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
+                ? 'bg-emerald-600 text-white border-emerald-700 font-black shadow-md'
+                : 'bg-white text-slate-800 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50/40'
             }`}
           >
-            <span className="text-[10px] font-black uppercase tracking-widest block opacity-80">Visão Geral</span>
+            <span className={`text-[11px] font-black uppercase tracking-wider block ${selectedStage === 'Todos' ? 'text-emerald-100' : 'text-emerald-700'}`}>Visão Geral</span>
             <span className="font-extrabold text-sm block mt-0.5">Todas as Fases ({LITERACY_ACTIVITIES.length})</span>
           </button>
 
@@ -272,19 +270,21 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
               <button
                 key={stg.id}
                 onClick={() => setSelectedStage(stg.id)}
-                className={`p-3 text-left border-2 transition cursor-pointer relative overflow-hidden ${
+                className={`p-3.5 text-left rounded-2xl border transition cursor-pointer relative overflow-hidden ${
                   isSelected
-                    ? 'bg-purple-900 text-white border-slate-950 font-black shadow-md'
-                    : 'bg-white text-slate-900 border-slate-300 hover:border-purple-500'
+                    ? 'bg-emerald-600 text-white border-emerald-700 font-black shadow-md'
+                    : 'bg-white text-slate-900 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50/40'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 border ${stg.badgeBg}`}>
+                <div className="flex items-center justify-between gap-1">
+                  <span className={`text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
+                    isSelected ? 'bg-emerald-800 text-emerald-100 border-emerald-500' : stg.badgeBg
+                  }`}>
                     {stg.id}
                   </span>
-                  <span className="text-xs font-mono font-bold text-slate-500">{count} ativ.</span>
+                  <span className={`text-xs font-mono font-bold ${isSelected ? 'text-emerald-100' : 'text-slate-600'}`}>{count} ativ.</span>
                 </div>
-                <h3 className="font-black text-xs mt-2 uppercase tracking-tight line-clamp-2">
+                <h3 className="font-black text-xs mt-2 tracking-tight line-clamp-2">
                   {stg.name}
                 </h3>
               </button>
@@ -295,18 +295,18 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
       {/* Interactive Sandbox Modal / Drawer if an activity is opened for training */}
       {activeInteractiveActivity && (
-        <div className="bg-amber-50 border-4 border-slate-900 p-6 sm:p-8 space-y-6 shadow-2xl relative">
+        <div className="bg-emerald-50/70 border-2 border-emerald-400 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl relative">
           
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-200 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-yellow-400 border-2 border-slate-900 text-slate-950 font-black flex items-center justify-center text-lg shadow-xs">
+              <div className="w-10 h-10 bg-emerald-600 rounded-xl text-white font-black flex items-center justify-center text-lg shadow-xs">
                 <Palette className="w-5 h-5" />
               </div>
               <div>
-                <span className="bg-purple-700 text-white text-[10px] font-black uppercase tracking-widest px-2 py-0.5 border border-slate-900">
-                  MODO TREINO LÚDICO NA TELA
+                <span className="bg-emerald-200 text-emerald-950 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                  Modo Treino Lúdico na Tela
                 </span>
-                <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+                <h2 className="text-xl font-black text-slate-900 tracking-tight mt-0.5">
                   {activeInteractiveActivity.printableTask.title}
                 </h2>
               </div>
@@ -314,9 +314,9 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
             <div className="flex items-center gap-2 flex-wrap">
               {/* Font Format Selector for Treino Tela */}
-              <div className="flex items-center gap-1 bg-white px-2.5 py-1.5 border-2 border-slate-900 text-xs font-bold text-slate-900">
-                <Type className="w-4 h-4 text-purple-700 shrink-0" />
-                <span className="text-[10px] uppercase text-slate-500 font-extrabold hidden md:inline">Fonte:</span>
+              <div className="flex items-center gap-1.5 bg-white px-3 py-2 rounded-xl border border-emerald-300 text-xs font-bold text-slate-900">
+                <Type className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span className="text-[11px] uppercase text-emerald-800 font-extrabold hidden md:inline">Fonte:</span>
                 <select
                   value={fontCase}
                   onChange={(e) => setFontCase(e.target.value as 'default' | 'uppercase' | 'lowercase')}
@@ -330,16 +330,16 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
               <button
                 onClick={() => handleSwapActivity(activeInteractiveActivity)}
-                className="bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs uppercase px-3 py-2 border-2 border-slate-900 shadow-xs flex items-center gap-1.5 cursor-pointer transition"
+                className="bg-white hover:bg-emerald-50 text-emerald-900 font-bold text-xs px-3.5 py-2 rounded-xl border border-emerald-300 shadow-2xs flex items-center gap-1.5 cursor-pointer transition"
                 title={`Gerar outra atividade similar considerando os critérios da BNCC (${activeInteractiveActivity.bnccCode})`}
               >
-                <RefreshCw className="w-4 h-4 text-slate-950" />
+                <RefreshCw className="w-4 h-4 text-emerald-700" />
                 <span>Trocar Atividade</span>
               </button>
 
               <button
                 onClick={() => onOpenPrintModal(activeInteractiveActivity)}
-                className="bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs uppercase px-3 py-2 border-2 border-slate-900 shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-3.5 py-2 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer transition"
               >
                 <Printer className="w-4 h-4" />
                 <span>Imprimir Ficha (A4)</span>
@@ -347,7 +347,7 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
               <button
                 onClick={() => setActiveInteractiveActivity(null)}
-                className="bg-slate-900 text-white hover:bg-slate-800 font-black text-xs uppercase px-3 py-2 border-2 border-slate-900 transition cursor-pointer"
+                className="bg-white text-slate-700 hover:bg-slate-100 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-300 transition cursor-pointer"
               >
                 Fechar Treino
               </button>
@@ -355,20 +355,20 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
           </div>
 
           {/* Interactive Digital Crayon Palette */}
-          <div className="bg-white border-2 border-slate-900 p-4 space-y-3">
+          <div className="bg-white border border-emerald-200 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-purple-700" />
+                <Palette className="w-4 h-4 text-emerald-700" />
                 <span className="text-xs font-black uppercase text-slate-900 tracking-wider">
-                  PALETA DE LÁPIS DE COR VIRTUAL PARA COLORIR A TELA:
+                  Paleta de Lápis de Cor Virtual para Colorir a Tela:
                 </span>
               </div>
-              <p className="text-[11px] font-bold text-slate-500">
-                Clique na cor desejada e depois clique nas figuras/quadradinhos para colorir!
+              <p className="text-[11px] font-semibold text-slate-600">
+                Clique na cor desejada e depois clique nas figuras para colorir!
               </p>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 flex-wrap">
               {[
                 { name: 'Amarelo', hex: '#facc15' },
                 { name: 'Azul', hex: '#3b82f6' },
@@ -382,9 +382,9 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
                 <button
                   key={clr.hex}
                   onClick={() => setSelectedColor(clr.hex)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 border-2 text-xs font-black uppercase transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-black uppercase transition cursor-pointer ${
                     selectedColor === clr.hex
-                      ? 'border-slate-950 ring-2 ring-purple-600 scale-105 shadow-xs'
+                      ? 'border-emerald-950 ring-2 ring-emerald-400 scale-105 shadow-xs'
                       : 'border-slate-300 hover:border-slate-500'
                   }`}
                   style={{ backgroundColor: clr.hex, color: ['#facc15'].includes(clr.hex) ? '#000' : '#fff' }}
@@ -400,29 +400,29 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
           <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${
             fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
           }`}>
-            {(activeInteractiveActivity.printableTask?.items || []).map((item, idx) => {
+            {(activeInteractiveActivity.printableTask?.items || []).map((item) => {
               const bgClr = coloredItems[item.id] || '#ffffff';
               const isChecked = !!checkedItems[item.id];
               return (
                 <div
                   key={item.id}
-                  className="border-2 border-slate-900 p-5 space-y-3 transition-all relative shadow-xs"
+                  className="border border-emerald-200 rounded-2xl p-5 space-y-3 transition-all relative shadow-xs"
                   style={{ backgroundColor: bgClr }}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div
                         onClick={() => handleColorItem(item.id)}
-                        className="w-16 h-16 bg-white border-2 border-slate-900 flex items-center justify-center text-4xl shrink-0 cursor-pointer hover:scale-105 transition shadow-xs"
+                        className="w-16 h-16 bg-white border border-emerald-300 rounded-xl flex items-center justify-center text-4xl shrink-0 cursor-pointer hover:scale-105 transition shadow-xs"
                         title="Clique aqui para colorir este desenho!"
                       >
                         {item.iconEmoji}
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-purple-800 block tracking-widest">
+                        <span className="text-[11px] font-black uppercase text-emerald-800 block tracking-wider">
                           {item.soundTip}
                         </span>
-                        <h4 className="font-black text-lg text-slate-900 uppercase tracking-tight">
+                        <h4 className="font-black text-lg text-slate-900 tracking-tight">
                           {item.label}
                         </h4>
                       </div>
@@ -430,28 +430,28 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
                     <button
                       onClick={() => playSoundEffect(item.fullWord)}
-                      className="p-2 bg-purple-100 hover:bg-purple-200 border border-purple-400 text-purple-900 font-bold text-xs uppercase flex items-center gap-1 cursor-pointer"
+                      className="p-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer"
                       title="Ouvir som do item em voz alta"
                     >
-                      <Volume2 className="w-4 h-4 text-purple-700" />
+                      <Volume2 className="w-4 h-4 text-emerald-700" />
                       <span className="hidden sm:inline">Ouvir</span>
                     </button>
                   </div>
 
                   {/* Interactive Input or Selection */}
-                  <div className="pt-2 border-t border-slate-300 space-y-2">
+                  <div className="pt-2 border-t border-slate-200 space-y-2">
                     {item.missingPart && (
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-black text-slate-700 uppercase">DIGITE AS SÍLABAS:</span>
+                        <span className="text-xs font-black text-slate-700 uppercase">Digite as sílabas:</span>
                         <input
                           type="text"
                           value={typedInputs[item.id] || ''}
                           onChange={(e) => handleTextChange(item.id, e.target.value)}
                           placeholder="Ex: BO"
-                          className="w-24 px-3 py-1 bg-white border-2 border-slate-900 font-mono font-black text-base uppercase focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                          className="w-24 px-3 py-1.5 bg-white border border-emerald-300 rounded-xl font-mono font-black text-base uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500"
                         />
                         {typedInputs[item.id] && typedInputs[item.id] === item.correctSyllable && (
-                          <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-2 py-0.5 border border-emerald-400 flex items-center gap-1">
+                          <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-2 py-0.5 rounded-lg border border-emerald-400 flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Correto!
                           </span>
                         )}
@@ -461,11 +461,11 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
                     {/* Interactive Checkbox for Coloring */}
                     <button
                       onClick={() => handleToggleCheck(item.id)}
-                      className={`w-full py-2 px-3 border-2 border-slate-900 font-black text-xs uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
-                        isChecked ? 'bg-emerald-400 text-slate-950' : 'bg-white text-slate-800 hover:bg-slate-100'
+                      className={`w-full py-2 px-3 rounded-xl border font-black text-xs flex items-center justify-center gap-2 transition cursor-pointer ${
+                        isChecked ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-800 border-emerald-200 hover:bg-emerald-50'
                       }`}
                     >
-                      {isChecked ? <CheckCircle2 className="w-4 h-4" /> : <div className="w-4 h-4 border border-slate-900 bg-white" />}
+                      {isChecked ? <CheckCircle2 className="w-4 h-4" /> : <div className="w-4 h-4 rounded-sm border border-slate-400 bg-white" />}
                       <span>{isChecked ? 'Atividade Concluída nesta Imagem!' : 'Marcar como Colorido / Bati Palmas'}</span>
                     </button>
                   </div>
@@ -480,8 +480,8 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
       {/* Activities Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-black uppercase text-slate-900 tracking-tight flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-purple-700" />
+          <h2 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-emerald-600" />
             2. Fichas e Atividades Lúdicas de Alfabetização ({filteredActivities.length})
           </h2>
         </div>
@@ -490,25 +490,25 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
           {filteredActivities.map((activity) => (
             <div
               key={activity.id}
-              className="bg-white border-2 border-slate-900 p-5 space-y-4 flex flex-col justify-between hover:border-purple-600 transition shadow-xs group"
+              className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-4 flex flex-col justify-between hover:border-emerald-400 transition shadow-xs group"
             >
               <div className="space-y-3">
                 {/* Header Tag Badges */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="bg-purple-100 text-purple-900 text-[10px] font-black uppercase px-2 py-0.5 border border-purple-300">
+                  <span className="bg-emerald-100 text-emerald-900 text-[11px] font-bold px-2.5 py-0.5 rounded-lg border border-emerald-200">
                     {activity.stage}
                   </span>
-                  <span className="bg-yellow-300 text-slate-950 text-[10px] font-black uppercase px-2 py-0.5 border border-slate-900">
+                  <span className="bg-emerald-50 text-emerald-950 text-[11px] font-black px-2.5 py-0.5 rounded-lg border border-emerald-300">
                     BNCC {activity.bnccCode}
                   </span>
                 </div>
 
                 {/* Title & Theme */}
                 <div>
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block tracking-wider">
+                  <span className="text-[11px] font-bold text-slate-600 uppercase block tracking-wider">
                     {activity.theme} • {activity.playfulType}
                   </span>
-                  <h3 className="font-black text-base text-slate-900 uppercase tracking-tight group-hover:text-purple-700 transition">
+                  <h3 className="font-black text-base text-slate-900 tracking-tight group-hover:text-emerald-700 transition">
                     {activity.title}
                   </h3>
                 </div>
@@ -518,11 +518,11 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
                 </p>
 
                 {/* Visual Items Preview pills */}
-                <div className="bg-slate-50 p-2.5 border border-slate-200 text-xs font-bold text-slate-700 space-y-1">
-                  <span className="text-[10px] uppercase font-black text-slate-400 block">Elementos Visuais da Ficha:</span>
+                <div className="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 text-xs font-bold text-slate-700 space-y-1.5">
+                  <span className="text-[11px] uppercase font-black text-emerald-800 block">Elementos Visuais da Ficha:</span>
                   <div className="flex items-center gap-2 flex-wrap">
                     {(activity.printableTask?.items || []).slice(0, 4).map((it) => (
-                      <span key={it.id} className="bg-white px-2 py-0.5 border border-slate-300 text-[11px] font-extrabold flex items-center gap-1">
+                      <span key={it.id} className="bg-white px-2 py-0.5 rounded-lg border border-emerald-200 text-[11px] font-bold flex items-center gap-1">
                         <span>{it.iconEmoji}</span>
                         <span>{it.label}</span>
                       </span>
@@ -531,12 +531,12 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-3 border-t-2 border-slate-100 flex items-center gap-2 flex-wrap">
+              {/* Action Buttons (3-tier hierarchy) */}
+              <div className="pt-3 border-t border-emerald-100 flex items-center gap-2 flex-wrap">
                 
                 <button
                   onClick={() => onOpenPrintModal(activity)}
-                  className="bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs uppercase px-2.5 py-2 border-2 border-slate-900 shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-3 py-2 rounded-xl shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
                   title="Imprimir Ficha de Atividade A4"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -545,29 +545,29 @@ export const LiteracyTrailView: React.FC<LiteracyTrailViewProps> = ({
 
                 <button
                   onClick={() => setActiveInteractiveActivity(activity)}
-                  className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black text-xs uppercase px-2.5 py-2 border-2 border-slate-900 shadow-xs flex items-center gap-1 cursor-pointer"
+                  className="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-xs px-3 py-2 rounded-xl border border-emerald-200 flex items-center gap-1 cursor-pointer transition"
                   title="Treinar interativamente na tela"
                 >
-                  <Play className="w-3.5 h-3.5 text-slate-950" />
+                  <Play className="w-3.5 h-3.5 text-emerald-700" />
                   <span>Treino Tela</span>
                 </button>
 
                 <button
                   onClick={() => handleSwapActivity(activity)}
-                  className="bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xs uppercase px-2.5 py-2 border-2 border-slate-900 shadow-xs flex items-center justify-center gap-1 cursor-pointer transition"
+                  className="bg-white hover:bg-emerald-50 text-slate-700 font-bold text-xs px-2.5 py-2 rounded-xl border border-slate-200 flex items-center justify-center gap-1 cursor-pointer transition"
                   title={`Trocar por outra atividade similar mantendo os critérios da BNCC (${activity.bnccCode})`}
                 >
-                  <RefreshCw className="w-3.5 h-3.5 text-amber-900" />
-                  <span>Trocar Atividade</span>
+                  <RefreshCw className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Trocar</span>
                 </button>
 
                 {activeStudent && onAddToStudentTrail && (
                   <button
                     onClick={() => onAddToStudentTrail(activity.id)}
-                    className="p-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-2 border-slate-900 font-black text-xs uppercase flex items-center justify-center cursor-pointer"
+                    className="p-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-xl border border-emerald-200 font-black text-xs flex items-center justify-center cursor-pointer ml-auto"
                     title={`Adicionar à Trilha de ${activeStudent.name}`}
                   >
-                    <Plus className="w-4 h-4 text-emerald-900" />
+                    <Plus className="w-4 h-4 text-emerald-700" />
                   </button>
                 )}
 

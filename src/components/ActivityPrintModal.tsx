@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Printer, Download, CheckSquare, FileText, FileCode, Type, RotateCcw } from 'lucide-react';
+import { X, Printer, Download, CheckSquare, FileText, FileCode, Type, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { Activity, Student } from '../types';
 import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
 
@@ -19,6 +19,8 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
   onReplaceActivity,
 }) => {
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('default');
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [exportPdfSuccess, setExportPdfSuccess] = useState(false);
 
   if (!isOpen || !activity) return null;
 
@@ -31,8 +33,17 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
     printElement('printable-a4-sheet');
   };
 
-  const handleExportPDF = () => {
-    exportToPDF('printable-a4-sheet', filename);
+  const handleExportPDF = async () => {
+    try {
+      setIsExportingPdf(true);
+      const success = await exportToPDF('printable-a4-sheet', filename);
+      if (success) {
+        setExportPdfSuccess(true);
+        setTimeout(() => setExportPdfSuccess(false), 5000);
+      }
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
 
   const handleExportDoc = () => {
@@ -93,11 +104,13 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
 
             <button
               onClick={handleExportPDF}
-              className="bg-indigo-300 hover:bg-indigo-200 text-slate-950 font-black px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all border border-indigo-400"
+              disabled={isExportingPdf}
+              className="bg-indigo-300 hover:bg-indigo-200 disabled:opacity-50 text-slate-950 font-black px-3.5 py-2 rounded-none text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all border border-indigo-400"
               title="Baixar arquivo PDF (.pdf)"
+              data-testid="btn-export-pdf"
             >
               <FileText className="w-4 h-4 text-slate-950" />
-              <span>Exportar .PDF</span>
+              <span>{isExportingPdf ? 'Gerando PDF...' : exportPdfSuccess ? '✓ PDF Exportado!' : 'Exportar .PDF'}</span>
             </button>
 
             <button
@@ -117,6 +130,16 @@ export const ActivityPrintModal: React.FC<ActivityPrintModalProps> = ({
             </button>
           </div>
         </div>
+
+        {exportPdfSuccess && (
+          <div
+            className="bg-emerald-100 border-b-2 border-emerald-400 text-emerald-950 px-4 py-2.5 text-xs font-bold flex items-center gap-2 animate-fadeIn print:hidden shadow-xs"
+            data-testid="pdf-export-success"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>✓ Arquivo PDF gerado e baixado com sucesso!</span>
+          </div>
+        )}
 
         {/* Formatted A4 Worksheet (Visually rendered in light sheet mode for print) */}
         <div className="p-6 sm:p-8 overflow-y-auto bg-slate-100 text-slate-900 font-sans print:p-0 print:m-0 print:bg-white print:overflow-visible">

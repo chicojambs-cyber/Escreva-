@@ -216,18 +216,90 @@ export const PSYCHOGENESIS_SUB_HYPOTHESES: PsychogenesisSubHypothesis[] = [
 ];
 
 export function getPsychogenesisSubHypothesisById(id: string): PsychogenesisSubHypothesis {
-  const found = PSYCHOGENESIS_SUB_HYPOTHESES.find(
-    (item) => item.id === id || item.subTitle === id || item.macroLevel === id || item.expectedPointBId === id || item.expectedPointBName === id
+  if (!id) return PSYCHOGENESIS_SUB_HYPOTHESES[0];
+  const clean = id.trim().toLowerCase();
+
+  // 1. Exact match on id or subTitle (Highest Priority)
+  const exact = PSYCHOGENESIS_SUB_HYPOTHESES.find(
+    (item) => item.id.toLowerCase() === clean || item.subTitle.toLowerCase() === clean
   );
-  if (found) return found;
+  if (exact) return exact;
+
+  // 2. Specific check for 'Alfabética Ortográfica Plena'
+  if (clean.includes('plena') || (clean.includes('ortograf') && !clean.includes('sem') && !clean.includes('algumas'))) {
+    const plena = PSYCHOGENESIS_SUB_HYPOTHESES.find((item) => item.id === 'a_ortografica_plena');
+    if (plena) return plena;
+  }
+
+  // 3. Match by partial or expectedPointBName
+  const byPointBName = PSYCHOGENESIS_SUB_HYPOTHESES.find(
+    (item) => item.expectedPointBName.toLowerCase() === clean
+  );
+  if (byPointBName) {
+    // If an item has this expected point B, return that target item itself
+    const targetItem = PSYCHOGENESIS_SUB_HYPOTHESES.find((item) => item.id === byPointBName.expectedPointBId);
+    if (targetItem) return targetItem;
+  }
+
+  // 4. Loose subtitle match
+  const loose = PSYCHOGENESIS_SUB_HYPOTHESES.find(
+    (item) => item.subTitle.toLowerCase().includes(clean) || clean.includes(item.subTitle.toLowerCase())
+  );
+  if (loose) return loose;
+
+  // 5. Match by MacroLevel (e.g. 'Alfabética' -> return full pinnacle stage so target is not truncated)
+  const macroMatches = PSYCHOGENESIS_SUB_HYPOTHESES.filter(
+    (item) => item.macroLevel.toLowerCase() === clean
+  );
+  if (macroMatches.length > 0) {
+    return macroMatches[macroMatches.length - 1];
+  }
+
   return PSYCHOGENESIS_SUB_HYPOTHESES[0];
 }
 
 export function getPsychogenesisSubHypothesisIndex(idOrName: string): number {
-  const index = PSYCHOGENESIS_SUB_HYPOTHESES.findIndex(
-    (item) => item.id === idOrName || item.subTitle === idOrName || item.expectedPointBId === idOrName || item.expectedPointBName === idOrName
+  if (!idOrName) return 0;
+  const clean = idOrName.trim().toLowerCase();
+
+  // 1. Exact match on id or subTitle (Highest Priority)
+  const exactIndex = PSYCHOGENESIS_SUB_HYPOTHESES.findIndex(
+    (item) => item.id.toLowerCase() === clean || item.subTitle.toLowerCase() === clean
   );
-  return index !== -1 ? index : 0;
+  if (exactIndex !== -1) return exactIndex;
+
+  // 2. Explicit check for 'Alfabética Ortográfica Plena'
+  if (clean.includes('plena') || (clean.includes('ortograf') && !clean.includes('sem') && !clean.includes('algumas'))) {
+    const plenaIdx = PSYCHOGENESIS_SUB_HYPOTHESES.findIndex((item) => item.id === 'a_ortografica_plena');
+    if (plenaIdx !== -1) return plenaIdx;
+  }
+
+  // 3. Match by expectedPointBName: resolve to the actual target item index
+  const byPointBName = PSYCHOGENESIS_SUB_HYPOTHESES.find(
+    (item) => item.expectedPointBName.toLowerCase() === clean
+  );
+  if (byPointBName) {
+    const targetIdx = PSYCHOGENESIS_SUB_HYPOTHESES.findIndex((item) => item.id === byPointBName.expectedPointBId);
+    if (targetIdx !== -1) return targetIdx;
+  }
+
+  // 4. Loose subtitle match
+  const looseIndex = PSYCHOGENESIS_SUB_HYPOTHESES.findIndex(
+    (item) => item.subTitle.toLowerCase().includes(clean) || clean.includes(item.subTitle.toLowerCase())
+  );
+  if (looseIndex !== -1) return looseIndex;
+
+  // 5. Macrolevel (if query is 'Alfabética', return the highest level so the trail reaches the top)
+  let lastMacroIndex = -1;
+  for (let i = PSYCHOGENESIS_SUB_HYPOTHESES.length - 1; i >= 0; i--) {
+    if (PSYCHOGENESIS_SUB_HYPOTHESES[i].macroLevel.toLowerCase() === clean) {
+      lastMacroIndex = i;
+      break;
+    }
+  }
+  if (lastMacroIndex !== -1) return lastMacroIndex;
+
+  return 0;
 }
 
 export function calculateEvolutionInterval(pointAId: string, pointBId: string) {

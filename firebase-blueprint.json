@@ -2,12 +2,13 @@
   "entities": {
     "students": {
       "title": "Students",
-      "description": "Alunos cadastrados com trilhas e diagnósticos alinhados à BNCC e Psicogênese",
+      "description": "Alunos cadastrados (apenas apelido/iniciais + turma + diagnóstico, em conformidade LGPD)",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
         "grade": { "type": "string" },
+        "classId": { "type": "string" },
         "targetLevel": { "type": "string" },
         "writingHypothesis": { "type": "string" },
         "targetWritingHypothesis": { "type": "string" },
@@ -17,6 +18,44 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["id", "name"]
+    },
+    "classes": {
+      "title": "Classes",
+      "description": "Turmas cadastradas pelo docente ou unidade escolar",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "grade": { "type": "string" },
+        "year": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "lgpdConsentAt": { "type": "string" },
+        "lgpdConsentConfirmedBy": { "type": "string" },
+        "lgpdDpoContact": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "schools": {
+      "title": "Schools White Label",
+      "description": "Unidades escolares isoladas com identidade visual White Label",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "slug": { "type": "string" },
+        "name": { "type": "string" },
+        "logoDataUrl": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "secondaryColor": { "type": "string" },
+        "slogan": { "type": "string" },
+        "manifesto": { "type": "string" },
+        "dpoContact": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "slug", "name", "ownerUid", "createdAt", "updatedAt"]
     },
     "custom_activities": {
       "title": "Custom Activities",
@@ -34,9 +73,86 @@
         "rubric": { "type": "array" }
       },
       "required": ["id", "title"]
+    },
+    "user_profiles": {
+      "title": "User Profiles",
+      "description": "Perfil e metadados da conta do usuário/professor autenticado na plataforma",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "providerId": { "type": "string" },
+        "trialStart": { "type": "number" },
+        "lastLoginAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "licenses": {
+      "title": "Licenses",
+      "description": "Licenças de acesso liberadas pelo administrador ou via Hotmart",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "trial", "blocked"] },
+        "plan": { "type": "string", "enum": ["hotmart_anual", "hotmart_vitalicio", "institucional", "trial"] },
+        "hotmartCode": { "type": "string" },
+        "grantedBy": { "type": "string", "enum": ["admin", "hotmart"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "email", "status", "plan", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "support_messages": {
+      "title": "Support Messages",
+      "description": "Solicitações de liberação ou suporte enviadas por usuários e compradores",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "hotmartCode": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "resolved"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "name", "email", "message", "status", "createdAt"]
+    },
+    "pilot_requests": {
+      "title": "Pilot Requests",
+      "description": "Solicitações B2B de escolas e redes para piloto de 7 dias e proposta 2027",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "cityState": { "type": "string" },
+        "coordinatorName": { "type": "string" },
+        "email": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "planInterest": { "type": "string", "enum": ["escola_piloto", "escola", "rede_secretaria"] },
+        "classesCount": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "contacted"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "schoolName", "coordinatorName", "email", "planInterest", "status", "createdAt"]
     }
   },
   "firestore": {
+    "/users/{userId}": {
+      "schema": "user_profiles",
+      "description": "Documento raiz do usuário autenticado com perfil e início do período de teste"
+    },
+    "/users/{userId}/classes/{classId}": {
+      "schema": "classes",
+      "description": "Coleção de turmas individual de cada usuário/professor"
+    },
     "/users/{userId}/students/{studentId}": {
       "schema": "students",
       "description": "Coleção de alunos individual de cada usuário/professor"
@@ -44,6 +160,34 @@
     "/users/{userId}/custom_activities/{activityId}": {
       "schema": "custom_activities",
       "description": "Atividades personalizadas de cada usuário/professor"
+    },
+    "/schools/{schoolId}": {
+      "schema": "schools",
+      "description": "Unidades escolares White Label isoladas por organização"
+    },
+    "/schools/{schoolId}/classes/{classId}": {
+      "schema": "classes",
+      "description": "Turmas isoladas por unidade escolar"
+    },
+    "/schools/{schoolId}/students/{studentId}": {
+      "schema": "students",
+      "description": "Alunos isolados por unidade escolar"
+    },
+    "/schools/{schoolId}/custom_activities/{activityId}": {
+      "schema": "custom_activities",
+      "description": "Fichas autorais isoladas por unidade escolar"
+    },
+    "/licenses/{licenseId}": {
+      "schema": "licenses",
+      "description": "Licenças de acesso de usuários e compradores Hotmart indexadas por e-mail normalizado"
+    },
+    "/support_messages/{messageId}": {
+      "schema": "support_messages",
+      "description": "Mensagens de suporte e solicitações de acesso enviadas por compradores"
+    },
+    "/pilot_requests/{requestId}": {
+      "schema": "pilot_requests",
+      "description": "Solicitações B2B de piloto de 7 dias e propostas comerciais para 2027"
     }
   }
 }

@@ -68,6 +68,9 @@ Sua resposta DEVE conter apenas o JSON limpo sem marcação markdown e sem texto
       const response = await ai.models.generateContent({
         model: 'gemini-3.6-flash',
         contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+        },
       });
 
       const responseText = response.text || '';
@@ -170,6 +173,9 @@ Responda APENAS o JSON limpo, sem marcações de código markdown e sem conversa
       const response = await ai.models.generateContent({
         model: 'gemini-3.6-flash',
         contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+        },
       });
 
       const responseText = response.text || '';
@@ -198,6 +204,37 @@ Responda APENAS o JSON limpo, sem marcações de código markdown e sem conversa
     }
   });
 
+  // Endpoints dedicados para Download de Materiais de Propaganda (ZIP, RAR e JPEGs)
+  app.get('/api/download/pacote-zip', (req, res) => {
+    const filePath = path.join(process.cwd(), 'public', 'downloads', 'material_propaganda_escreva_mais.zip');
+    res.setHeader('Content-Type', 'application/zip');
+    res.download(filePath, 'material_propaganda_escreva_mais.zip', (err) => {
+      if (err && !res.headersSent) {
+        res.status(404).send('Arquivo ZIP não encontrado.');
+      }
+    });
+  });
+
+  app.get('/api/download/pacote-rar', (req, res) => {
+    const filePath = path.join(process.cwd(), 'public', 'downloads', 'material_propaganda_escreva_mais.rar');
+    res.setHeader('Content-Type', 'application/x-rar-compressed');
+    res.download(filePath, 'material_propaganda_escreva_mais.rar', (err) => {
+      if (err && !res.headersSent) {
+        res.status(404).send('Arquivo RAR não encontrado.');
+      }
+    });
+  });
+
+  app.get('/api/download/story/:fileName', (req, res) => {
+    const fileName = path.basename(req.params.fileName);
+    const filePath = path.join(process.cwd(), 'public', 'material_propaganda', 'instagram_stories_reels', fileName);
+    res.download(filePath, fileName, (err) => {
+      if (err && !res.headersSent) {
+        res.status(404).send('Arquivo de imagem não encontrado.');
+      }
+    });
+  });
+
   // Health check
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', app: 'Escreva+' });
@@ -218,9 +255,18 @@ Responda APENAS o JSON limpo, sem marcações de código markdown e sem conversa
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Escreva+ Server running on http://0.0.0.0:${PORT}`);
   });
+
+  const handleShutdown = () => {
+    server.close(() => {
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', handleShutdown);
+  process.on('SIGINT', handleShutdown);
 }
 
 startServer();

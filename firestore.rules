@@ -1,13 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Default deny all unmapped documents
+
+    // Global safety net
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Auth helpers
+    // Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -16,17 +20,281 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // User-isolated collections
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'chicojambs@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDocId(id) {
+      return id is string && id.size() > 0 && id.size() <= 160;
+    }
+
+    function isValidLicenseId(id) {
+      return id is string && id.size() > 0 && id.size() <= 200;
+    }
+
+    function isSchoolMember(schoolId) {
+      return isSignedIn() && (
+        isAdmin()
+        || get(/databases/$(database)/documents/schools/$(schoolId)).data.ownerUid == request.auth.uid
+        || (
+          get(/databases/$(database)/documents/schools/$(schoolId)).data.memberUids is list
+          && request.auth.uid in get(/databases/$(database)/documents/schools/$(schoolId)).data.memberUids
+        )
+        || exists(/databases/$(database)/documents/schools/$(schoolId)/members/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data is map
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'providerId',
+          'trialStart',
+          'lastLoginAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && (!('uid' in data) || (data.uid is string && data.uid.size() <= 128))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 160))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1024))
+        && (!('providerId' in data) || (data.providerId is string && data.providerId.size() <= 64))
+        && (!('trialStart' in data) || (data.trialStart is number && data.trialStart >= 0))
+        && (!('lastLoginAt' in data) || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidStudent(data) {
+      return data is map
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200;
+    }
+
+    function isValidClass(data) {
+      return data is map
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 180;
+    }
+
+    function isValidSchool(data) {
+      return data is map
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 120
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && (!('logoDataUrl' in data) || (data.logoDataUrl is string && data.logoDataUrl.size() <= 350000))
+        && (!('memberUids' in data) || data.memberUids is list);
+    }
+
+    function isValidCustomActivity(data) {
+      return data is map
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300;
+    }
+
+    function isValidLicense(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'email', 'status', 'plan', 'grantedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id',
+          'email',
+          'displayName',
+          'status',
+          'plan',
+          'hotmartCode',
+          'grantedBy',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 200
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 160))
+        && data.status in ['active', 'trial', 'blocked']
+        && data.plan in ['hotmart_anual', 'hotmart_vitalicio', 'institucional', 'trial']
+        && (!('hotmartCode' in data) || (data.hotmartCode is string && data.hotmartCode.size() <= 120))
+        && data.grantedBy in ['admin', 'hotmart']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidSupportMessage(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'name', 'email', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'email',
+          'phone',
+          'hotmartCode',
+          'message',
+          'status',
+          'createdAt'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 160
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 60))
+        && (!('hotmartCode' in data) || (data.hotmartCode is string && data.hotmartCode.size() <= 120))
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 3000
+        && data.status in ['pending', 'resolved']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidPilotRequest(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'schoolName', 'coordinatorName', 'email', 'planInterest', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'id',
+          'schoolName',
+          'cityState',
+          'coordinatorName',
+          'email',
+          'whatsapp',
+          'planInterest',
+          'classesCount',
+          'notes',
+          'status',
+          'createdAt'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.schoolName is string && data.schoolName.size() > 0 && data.schoolName.size() <= 200
+        && (!('cityState' in data) || (data.cityState is string && data.cityState.size() <= 160))
+        && data.coordinatorName is string && data.coordinatorName.size() > 0 && data.coordinatorName.size() <= 160
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 60))
+        && data.planInterest in ['escola_piloto', 'escola', 'rede_secretaria']
+        && (!('classesCount' in data) || (data.classesCount is string && data.classesCount.size() <= 100))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.status in ['pending', 'contacted']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // User-isolated collections + Admin listing
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow get: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidUserId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidUserProfile(incoming())
+        && (!('uid' in incoming()) || incoming().uid == userId);
+      allow delete: if isValidUserId(userId) && isAdmin();
+
+      match /classes/{classId} {
+        allow get: if isValidUserId(userId) && isValidDocId(classId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
+        allow create, update: if isValidUserId(userId) && isValidDocId(classId) && (isOwner(userId) || isAdmin()) && isValidClass(incoming());
+        allow delete: if isValidUserId(userId) && isValidDocId(classId) && (isOwner(userId) || isAdmin());
+      }
 
       match /students/{studentId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidUserId(userId) && isValidDocId(studentId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
+        allow create, update: if isValidUserId(userId) && isValidDocId(studentId) && (isOwner(userId) || isAdmin()) && isValidStudent(incoming());
+        allow delete: if isValidUserId(userId) && isValidDocId(studentId) && (isOwner(userId) || isAdmin());
       }
 
       match /custom_activities/{activityId} {
-        allow read, write: if isOwner(userId);
+        allow get: if isValidUserId(userId) && isValidDocId(activityId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
+        allow create, update: if isValidUserId(userId) && isValidDocId(activityId) && (isOwner(userId) || isAdmin()) && isValidCustomActivity(incoming());
+        allow delete: if isValidUserId(userId) && isValidDocId(activityId) && (isOwner(userId) || isAdmin());
       }
+    }
+
+    // School-isolated collections (White Label & Multi-unit isolation)
+    match /schools/{schoolId} {
+      allow get: if isSignedIn() && isValidDocId(schoolId) && (
+        isAdmin()
+        || resource.data.ownerUid == request.auth.uid
+        || (resource.data.memberUids is list && request.auth.uid in resource.data.memberUids)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin()
+        || resource.data.ownerUid == request.auth.uid
+        || (resource.data.memberUids is list && request.auth.uid in resource.data.memberUids)
+      );
+      allow create: if isSignedIn()
+        && isValidDocId(schoolId)
+        && isValidSchool(incoming())
+        && incoming().ownerUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidDocId(schoolId)
+        && isValidSchool(incoming())
+        && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow delete: if isSignedIn()
+        && isValidDocId(schoolId)
+        && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+
+      match /members/{memberUid} {
+        allow get: if isSignedIn() && isValidUserId(memberUid) && (isAdmin() || request.auth.uid == memberUid || isSchoolMember(schoolId));
+        allow list: if isSchoolMember(schoolId);
+        allow create, update, delete: if isSignedIn() && isValidUserId(memberUid) && (
+          isAdmin()
+          || get(/databases/$(database)/documents/schools/$(schoolId)).data.ownerUid == request.auth.uid
+        );
+      }
+
+      match /classes/{classId} {
+        allow get: if isValidDocId(schoolId) && isValidDocId(classId) && isSchoolMember(schoolId);
+        allow list: if isValidDocId(schoolId) && isSchoolMember(schoolId);
+        allow create, update: if isValidDocId(schoolId) && isValidDocId(classId) && isSchoolMember(schoolId) && isValidClass(incoming());
+        allow delete: if isValidDocId(schoolId) && isValidDocId(classId) && isSchoolMember(schoolId);
+      }
+
+      match /students/{studentId} {
+        allow get: if isValidDocId(schoolId) && isValidDocId(studentId) && isSchoolMember(schoolId);
+        allow list: if isValidDocId(schoolId) && isSchoolMember(schoolId);
+        allow create, update: if isValidDocId(schoolId) && isValidDocId(studentId) && isSchoolMember(schoolId) && isValidStudent(incoming());
+        allow delete: if isValidDocId(schoolId) && isValidDocId(studentId) && isSchoolMember(schoolId);
+      }
+
+      match /custom_activities/{activityId} {
+        allow get: if isValidDocId(schoolId) && isValidDocId(activityId) && isSchoolMember(schoolId);
+        allow list: if isValidDocId(schoolId) && isSchoolMember(schoolId);
+        allow create, update: if isValidDocId(schoolId) && isValidDocId(activityId) && isSchoolMember(schoolId) && isValidCustomActivity(incoming());
+        allow delete: if isValidDocId(schoolId) && isValidDocId(activityId) && isSchoolMember(schoolId);
+      }
+    }
+
+    // Licenças de acesso e compradores Hotmart
+    match /licenses/{licenseId} {
+      allow get: if isSignedIn() && isValidLicenseId(licenseId) && (
+        isAdmin()
+        || resource == null
+        || (request.auth.token.email != null && resource.data.email is string && request.auth.token.email.lower() == resource.data.email.lower())
+        || request.auth.uid == licenseId
+      );
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidLicenseId(licenseId) && isValidLicense(incoming());
+      allow delete: if isAdmin() && isValidLicenseId(licenseId);
+    }
+
+    // Mensagens de suporte enviadas por compradores com falha de login
+    match /support_messages/{messageId} {
+      allow create: if isValidDocId(messageId) && isValidSupportMessage(incoming()) && incoming().status == 'pending';
+      allow get: if isValidDocId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if isValidDocId(messageId) && isAdmin() && isValidSupportMessage(incoming());
+      allow delete: if isValidDocId(messageId) && isAdmin();
+    }
+
+    // Solicitações B2B de piloto de 7 dias e propostas comerciais 2027
+    match /pilot_requests/{requestId} {
+      allow create: if isValidDocId(requestId) && isValidPilotRequest(incoming()) && incoming().status == 'pending';
+      allow get, list, update, delete: if isAdmin();
     }
   }
 }

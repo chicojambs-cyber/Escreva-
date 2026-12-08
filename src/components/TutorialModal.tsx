@@ -9,10 +9,10 @@ import {
   BookOpen, 
   Users, 
   Zap, 
-  Award, 
-  FileText,
   RotateCcw,
-  PenTool
+  PenTool,
+  Type,
+  FileBarChart
 } from 'lucide-react';
 
 interface TutorialModalProps {
@@ -39,73 +39,74 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
       color: 'bg-indigo-600/20 text-indigo-700 border-indigo-300',
       description: 'Cadastre o aluno e identifique o nível atual de escrita em 7 eixos pedagógicos (Letramento, Sintaxe, Coesão, Estrutura, Pontuação, Vocabulário e Gênero).',
       details: [
-        'Escolha o Modo Rápido (inserção direta de níveis) ou o Diagnóstico Raio-X com perguntas pedagógicas.',
-        'O sistema calcula a distância entre o Ponto A (Nível Atual) e o Ponto B (Meta do Ano Escolar).',
-        'A Trilha Adaptativa de Atividades é gerada automaticamente baseada na fragilidade identificada.'
+        'Escolha o Modo Rápido (inserção direta de níveis) ou o Diagnóstico Raio-X com perguntas pedagógicas guiadas.',
+        'O sistema calcula a distância exata entre o Ponto A (Nível Atual) e o Ponto B (Meta do Ano Escolar).',
+        'A Trilha Adaptativa de Atividades é gerada automaticamente focando nas fragilidades encontradas.'
       ]
     },
     {
       stepNumber: '02',
-      title: 'Impressão da Ficha de Atividade A4',
+      title: 'Impressão de Fichas A4 & Ajuste de Fonte',
       icon: Printer,
-      badge: 'Papel & Caneta',
+      badge: 'Papel, Caneta & Tipografia',
       color: 'bg-blue-600/20 text-blue-700 border-blue-300',
-      description: 'Imprima a folha padronizada A4 em página única para aplicação direta em sala de aula.',
+      description: 'Gere a folha padronizada A4 em página única, com seletor de tipografia (CAIXA ALTA ou Minúscula) e gabarito pedagógico.',
       details: [
-        'Cada ficha contém instruções claras para a professora, o estímulo visual ou textual do aluno e o espaço pautado.',
-        'No rodapé da folha fica o Questionário de Avaliação de Sucesso com o checklist de 3 a 4 perguntas.',
-        'Totalmente offline para o aluno resolver presencialmente sem telas.'
+        'Alterne a fonte das atividades entre CAIXA ALTA (caixa alta) e minúscula diretamente na janela de impressão.',
+        'Cada ficha inclui instruções claras para a professora, o estímulo do aluno e o espaço pautado.',
+        'No rodapé da folha fica o Questionário de Avaliação e Checklist com 3 a 4 perguntas objetivas.'
       ]
     },
     {
       stepNumber: '03',
-      title: 'Avaliação & Checklist da Professora',
-      icon: CheckCircle2,
-      badge: 'Feedback Pedagógico',
-      color: 'bg-emerald-600/20 text-emerald-700 border-emerald-300',
-      description: 'Após a entrega da folha pelo aluno, abra a plataforma e responda ao checklist de verificação.',
+      title: 'Troca Instantânea de Atividades na Modal',
+      icon: RotateCcw,
+      badge: 'Nova Funcionalidade!',
+      color: 'bg-amber-600/20 text-amber-800 border-amber-300',
+      description: 'Troque a proposta pedagógica com 1 clique diretamente dentro da modal de impressão, sem precisar fechar a tela.',
       details: [
-        'Marque "Sim", "Não" ou "Parcial" para os critérios pedagógicos da atividade.',
-        'Se o aluno atingir os critérios com aprovação, a próxima etapa da trilha é desbloqueada e o aluno avança de nível.'
+        'Clique no botão "Trocar Atividade" na barra superior da modal de impressão (Fichas Gerais e Alfabetização).',
+        'O sistema sorteia instantaneamente uma nova proposta pedagógica equivalente no mesmo eixo ou habilidade da BNCC.',
+        'A ficha de impressão atualiza imediatamente no papel sem perder o vínculo com o aluno.'
       ]
     },
     {
       stepNumber: '04',
-      title: 'Reprovação & Geração Automática de Reforço',
-      icon: RefreshCw,
+      title: 'Avaliação, Checklist & Reforço Automático',
+      icon: CheckCircle2,
       badge: 'Ciclo de Aprendizagem',
-      color: 'bg-amber-600/20 text-amber-700 border-amber-300',
-      description: 'Quando o aluno for mal avaliado em uma etapa específica, uma nova proposta de reforço é gerada.',
+      color: 'bg-emerald-600/20 text-emerald-700 border-emerald-300',
+      description: 'Após a entrega da folha pelo aluno, responda ao checklist pedagógico de verificação (Sim, Não, Parcial).',
       details: [
-        'O sistema detecta que o aluno não superou o bloqueio e insere uma nova atividade direcionada na mesma etapa.',
-        'A etapa permanece até que o aluno obtenha aprovação, garantindo que nenhum atraso seja ignorado.',
-        'O processo se repete adaptativamente gerando variantes até a consolidação da competência.'
+        'Aprovação: O aluno avança na trilha e o Ponto A evolui em direção à meta do Ponto B.',
+        'Reprovação: O sistema bloqueia o avanço e gera automaticamente uma nova atividade variante de reforço no mesmo nível.',
+        'Garante que nenhuma dificuldade pedagógica seja ignorada antes do aluno evoluir de etapa.'
       ]
     },
     {
       stepNumber: '05',
-      title: 'Substituição de Proposta & Banco com 50+ Modelos',
-      icon: RotateCcw,
-      badge: 'Flexibilidade Docente',
+      title: 'Gerador de Temas & Produção de Texto (Redação)',
+      icon: PenTool,
+      badge: 'BNCC & Acompanhamento',
       color: 'bg-purple-600/20 text-purple-700 border-purple-300',
-      description: 'Troque propostas ou navegue pelo banco completo com mais de 50 modelos de atividades.',
+      description: 'Crie propostas completas de produção de texto adaptadas por ano escolar, gênero textual e habilidades da BNCC.',
       details: [
-        'Use o botão "Substituir por Nova Atividade" em qualquer etapa para alternar a proposta de aula.',
-        'Acesse o Banco de Atividades com filtros por eixo, ano escolar e nível de dificuldade.',
-        'Atribua qualquer atividade do banco diretamente à trilha do aluno escolhido.'
+        'Selecione o ano escolar, a turma, o gênero (narrativo, carta, notícia, etc.) e as habilidades da BNCC.',
+        'O sistema gera a folha A4 completa com texto motivador, perguntas disparadoras, guia do autor e folha pautada.',
+        'Use o botão "Registrar no Acompanhamento" para selecionar o aluno e vincular a redação diretamente ao seu histórico.'
       ]
     },
     {
       stepNumber: '06',
-      title: 'Gerador de Temas & Produção de Texto (Redação)',
-      icon: PenTool,
-      badge: 'BNCC & Folha A4',
-      color: 'bg-emerald-600/20 text-emerald-700 border-emerald-300',
-      description: 'Crie propostas completas de produção de texto adaptadas por ano escolar, gênero textual e habilidades da BNCC.',
+      title: 'Banco com 50+ Modelos & Relatório para Pais',
+      icon: FileBarChart,
+      badge: 'Gestão & Relatórios 1-Clique',
+      color: 'bg-teal-600/20 text-teal-700 border-teal-300',
+      description: 'Acesse o acervo com mais de 50 atividades por eixo e emita relatórios pedagógicos completos em PDF.',
       details: [
-        'Selecione o ano escolar, a turma, o gênero (narrativo, carta, notícia, etc.) e as habilidades da BNCC.',
-        'O sistema gera a folha A4 completa com texto motivador, perguntas disparadoras, guia do autor e folha pautada para impressão em PDF/DOC.',
-        'Vincule a proposta diretamente ao Acompanhamento de Evolução do Aluno para registrar a produção textual.'
+        'Navegue pela biblioteca com filtros por eixo da BNCC, ano escolar e nível de complexidade.',
+        'Emita o Relatório para Pais & Direção em 1 clique, com gráficos de evolução do Ponto A ao Ponto B.',
+        'Acompanhe o progresso geral da turma e imprima fichas avulsas a qualquer momento.'
       ]
     }
   ];
@@ -114,7 +115,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
   const IconComponent = currentStep.icon;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto no-print">
       <div className="bg-white border-2 border-slate-300 w-full max-w-3xl text-slate-900 shadow-2xl overflow-hidden flex flex-col my-6 max-h-[92vh]">
         
         {/* Header */}
@@ -126,14 +127,14 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-black uppercase tracking-tight italic text-slate-900">
-                  Guia do Professor &amp; Tutorial da Plataforma
+                  Guia do Professor &amp; Tutorial Escreva+
                 </h2>
-                <span className="bg-indigo-100 text-indigo-800 text-[10px] font-mono px-2 py-0.5 border border-indigo-300 font-bold">
-                  Escreva+
+                <span className="bg-amber-300 text-slate-950 text-[10px] font-mono px-2 py-0.5 border border-amber-400 font-extrabold uppercase">
+                  Atualizado
                 </span>
               </div>
               <p className="text-xs text-slate-600 font-mono">
-                Aprenda a mapear, diagnosticar, imprimir fichas A4 e gerenciar reforços automáticos
+                Aprenda a diagnosticar, imprimir fichas, trocar propostas, aplicar reforços e emitir relatórios
               </p>
             </div>
           </div>
@@ -206,41 +207,67 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
             </div>
           </div>
 
-          {/* Special Callout Box for Step 4 (Geração Automática) */}
-          {activeStep === 3 && (
+          {/* Special Callout Box for Step 2 (Ajuste de Fonte) */}
+          {activeStep === 1 && (
+            <div className="bg-blue-50 border-2 border-blue-300 p-4 space-y-2">
+              <div className="flex items-center gap-2 font-mono text-xs font-bold text-blue-900 uppercase">
+                <Type className="w-4 h-4 text-blue-700" />
+                <span>Tipografia Adaptada para Alfabetização</span>
+              </div>
+              <p className="text-xs text-blue-800 font-medium">
+                Na janela de impressão, use o menu suspenso de fonte para alternar entre <strong>CAIXA ALTA</strong> (ideal para fases pré-silábicas e silábicas) e <strong>minúscula</strong>. Toda a folha A4 e o gabarito se adaptam instantaneamente!
+              </p>
+            </div>
+          )}
+
+          {/* Special Callout Box for Step 3 (Troca Instantânea de Atividades) */}
+          {activeStep === 2 && (
             <div className="bg-amber-50 border-2 border-amber-300 p-4 space-y-2">
               <div className="flex items-center gap-2 font-mono text-xs font-bold text-amber-900 uppercase">
-                <RefreshCw className="w-4 h-4 text-amber-700 animate-spin" />
-                <span>Regra de Reforço Contínuo em Reprovações</span>
+                <RotateCcw className="w-4 h-4 text-amber-700" />
+                <span>Botão "Trocar Atividade" na Janela de Impressão</span>
               </div>
-              <p className="text-xs text-amber-800 font-medium">
-                Se o aluno não conseguir atingir os critérios mínimos de uma ficha, o sistema <strong>bloqueia o avanço</strong> e gera imediatamente uma nova atividade variante para o mesmo nível, repetindo o ciclo pedagógico até que o aprendizado seja consolidado com aprovação.
+              <p className="text-xs text-amber-900 font-medium">
+                Ao visualizar qualquer ficha de atividade em A4, você pode clicar no botão amarelo <strong>"Trocar Atividade"</strong>. O sistema sorteará imediatamente outra proposta equivalente para aquele mesmo aluno sem fechar a janela!
               </p>
             </div>
           )}
 
-          {/* Special Callout Box for Step 5 (50+ Atividades) */}
-          {activeStep === 4 && (
-            <div className="bg-indigo-50 border-2 border-indigo-200 p-4 space-y-2">
-              <div className="flex items-center gap-2 font-mono text-xs font-bold text-indigo-900 uppercase">
-                <BookOpen className="w-4 h-4 text-indigo-700" />
-                <span>Banco com 50+ Modelos Disponíveis</span>
-              </div>
-              <p className="text-xs text-indigo-800 font-medium">
-                Navegue pela biblioteca dividida nos 7 eixos da BNCC (Letramento, Sintaxe, Coesão, Estrutura, Pontuação, Vocabulário e Gênero) e escolha ou substitua qualquer proposta de atividade com 1 clique.
-              </p>
-            </div>
-          )}
-
-          {/* Special Callout Box for Step 6 (Temas de Redação) */}
-          {activeStep === 5 && (
+          {/* Special Callout Box for Step 4 (Geração Automática) */}
+          {activeStep === 3 && (
             <div className="bg-emerald-50 border-2 border-emerald-300 p-4 space-y-2">
               <div className="flex items-center gap-2 font-mono text-xs font-bold text-emerald-900 uppercase">
-                <PenTool className="w-4 h-4 text-emerald-700" />
-                <span>Integração com o Acompanhamento de Evolução</span>
+                <RefreshCw className="w-4 h-4 text-emerald-700" />
+                <span>Regra de Reforço Contínuo em Reprovações</span>
               </div>
               <p className="text-xs text-emerald-800 font-medium">
-                Ao gerar uma proposta de redação, você pode clicar em <strong>"Registrar no Acompanhamento"</strong> para selecionar o aluno correspondente. A atividade será vinculada automaticamente ao histórico individual do aluno para avaliação e controle de entregas.
+                Se o aluno não conseguir atingir os critérios mínimos de uma ficha, o sistema <strong>bloqueia o avanço</strong> e gera imediatamente uma nova atividade variante para o mesmo nível, repetindo o ciclo pedagógico até que o aprendizado seja consolidado.
+              </p>
+            </div>
+          )}
+
+          {/* Special Callout Box for Step 5 (Temas de Redação) */}
+          {activeStep === 4 && (
+            <div className="bg-purple-50 border-2 border-purple-300 p-4 space-y-2">
+              <div className="flex items-center gap-2 font-mono text-xs font-bold text-purple-900 uppercase">
+                <PenTool className="w-4 h-4 text-purple-700" />
+                <span>Integração com o Acompanhamento de Evolução</span>
+              </div>
+              <p className="text-xs text-purple-800 font-medium">
+                Ao gerar uma proposta de redação, clique em <strong>"Registrar no Acompanhamento"</strong> para selecionar o aluno correspondente. A atividade é vinculada automaticamente ao histórico individual para controle e avaliação de entregas.
+              </p>
+            </div>
+          )}
+
+          {/* Special Callout Box for Step 6 (Relatórios para Pais) */}
+          {activeStep === 5 && (
+            <div className="bg-teal-50 border-2 border-teal-300 p-4 space-y-2">
+              <div className="flex items-center gap-2 font-mono text-xs font-bold text-teal-900 uppercase">
+                <BookOpen className="w-4 h-4 text-teal-700" />
+                <span>Relatórios Formato A4 Prontos para Apresentação</span>
+              </div>
+              <p className="text-xs text-teal-800 font-medium">
+                O relatório pedagógico consolida a evolução do aluno do Ponto A ao Ponto B em gráficos visuais e detalhamento por eixo, pronto para ser impresso ou salvo em PDF e entregue na reunião de pais.
               </p>
             </div>
           )}
@@ -261,19 +288,6 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
           </button>
 
           <div className="flex items-center gap-2">
-            {onStartDemo && (
-              <button
-                onClick={() => {
-                  onClose();
-                  onStartDemo();
-                }}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Ver Caso de Uso (Pedro)</span>
-              </button>
-            )}
-
             {activeStep < steps.length - 1 ? (
               <button
                 onClick={() => setActiveStep((prev) => Math.min(steps.length - 1, prev + 1))}
@@ -298,3 +312,4 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
     </div>
   );
 };
+

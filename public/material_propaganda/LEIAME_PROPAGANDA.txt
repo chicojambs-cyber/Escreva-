@@ -1,0 +1,63 @@
+========================================================================================
+ESCREVA+ | KIT COMPLETO DE MATERIAL DE PROPAGANDA, APRESENTAÇÃO & INSTAGRAM (JPEG 9:16)
+========================================================================================
+
+Este pacote reúne dois formatos essenciais de divulgação institucional e pedagógica
+da plataforma Escreva+:
+
+1. KIT DE IMAGENS JPEG PARA INSTAGRAM (STORIES, REELS E CARROSSEL)
+   - Formato: Arquivos .JPEG individuais em alta resolução (1080 x 1920 pixels, 9:16)
+   - Otimização: Safe zones respeitadas (espaço livre para foto de perfil, sticker de resposta e links)
+   - Identidade visual: Verde esmeralda suave, cantos arredondados, alto contraste e tipografia limpa.
+   - Textos inclusos: Guia 'LEGENDAS_E_HASHTAGS_INSTAGRAM.txt' com ganchos de engajamento e hashtags.
+
+2. PÁGINAS WEB DE APRESENTAÇÃO OFICIAL (HTML / PDF A4)
+   - 8 páginas autônomas em HTML prontas para apresentações em reuniões ou impressão via Ctrl+P em PDF.
+
+----------------------------------------------------------------------------------------
+RELAÇÃO DOS ARQUIVOS DE INSTAGRAM (pasta 'instagram_stories_reels/'):
+----------------------------------------------------------------------------------------
+00_story_capa_apresentacao_oficial.jpeg
+   - Capa Geral da Plataforma: Visão panorâmica dos 8 módulos e alinhamento à BNCC.
+
+01_story_painel_turmas_diagnostico.jpeg
+   - Módulo 01: Painel Geral de Turmas & Diagnóstico Coletivo (Economia de 80% do tempo).
+
+02_story_trilha_individualizada_eixos.jpeg
+   - Módulo 02: Trilhas por Aluno & 4 Eixos da Escrita (Sintaxe, Ortografia, Coesão, Pontuação).
+
+03_story_modulo_alfabetizacao_psicogenese.jpeg
+   - Módulo 03: Alfabetização & Psicogênese BNCC (Emília Ferreiro, Consciência Fonológica).
+
+04_story_banco_atividades_bncc.jpeg
+   - Módulo 04: Banco Curado com 50+ Atividades BNCC (Impressão direta em folha A4).
+
+05_story_simulacao_caso_pedro.jpeg
+   - Módulo 05: Simulação de Caso Real (Superação de bloqueio de escrita em 4 semanas).
+
+06_story_gerador_temas_redacao.jpeg
+   - Módulo 06: Gerador Temático de Propostas de Redação (Temas contemporâneos e folha oficial).
+
+07_story_assistente_ia_pedagogico.jpeg
+   - Módulo 07: Assistente com Inteligência Artificial Pedagógica (Pílulas geradas em 3s).
+
+08_story_relatorio_evolucao_familias.jpeg
+   - Módulo 08: Relatórios de Evolução Afetivos para Famílias (Laudos claros com dicas em casa).
+
+09_story_chamada_escolas_gestores.jpeg
+   - Fechamento: Chamada para Adoção Institucional por Escolas Privadas e Redes Municipais.
+
+----------------------------------------------------------------------------------------
+COMO PUBLICAR NO INSTAGRAM:
+----------------------------------------------------------------------------------------
+- Stories: Selecione o arquivo JPEG desejado (1080x1920 px) e adicione a figurinha de link para o seu site.
+- Reels: Importe a imagem JPEG como tela inicial, fundo estático ou adicione música/locução pedagógica.
+- Carrossel: Publique a sequência do Story 00 até o 09 como post carrossel vertical de alto impacto.
+- Legendas: Copie e cole os textos correspondentes do arquivo 'LEGENDAS_E_HASHTAGS_INSTAGRAM.txt'.
+
+----------------------------------------------------------------------------------------
+VITRINES PARA NAVEGAÇÃO:
+----------------------------------------------------------------------------------------
+- vitrine_instagram_stories_reels.html: Visualizador interativo dos 10 Stories em tela de celular.
+- index_vitrine_publicacoes.html: Vitrine completa das páginas web de cada funcionalidade.
+========================================================================================

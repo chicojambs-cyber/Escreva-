@@ -3,15 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Plataforma Escreva+ | Intervenção Textual</title>
+    <title>Escreva+ | Plataforma de Intervenção Textual</title>
+    <meta name="description" content="Plataforma de diagnóstico, trilha adaptativa e avaliação condicional de produção textual para Ensino Fundamental Anos Iniciais." />
+    <meta property="og:title" content="Escreva+ | Plataforma de Intervenção Textual" />
+    <meta property="og:description" content="Plataforma de diagnóstico, trilha adaptativa e avaliação condicional de produção textual para Ensino Fundamental Anos Iniciais." />
 
     <!-- Favicon & Touch Icon -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- PWA Configuration -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="theme-color" content="#059669" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Escreva+" />
@@ -26,24 +32,22 @@
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then(reg => {
-              console.log('PWA Service Worker registrado:', reg.scope);
-              // Verificar atualizações do app sempre que a página for carregada
-              reg.update();
-            })
-            .catch(err => console.log('Falha ao registrar Service Worker:', err));
-
-          // Atualizar automaticamente quando um novo Service Worker assumir o controle
-          let refreshing = false;
-          navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!refreshing) {
-              refreshing = true;
-              window.location.reload();
+        const isDev = window.location.hostname === 'localhost' || window.location.hostname.includes('ais-dev');
+        if (isDev) {
+          navigator.serviceWorker.getRegistrations().then(registrations => {
+            for (const registration of registrations) {
+              registration.unregister();
             }
           });
-        });
+        } else {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+              .then(reg => {
+                console.log('PWA Service Worker registrado:', reg.scope);
+              })
+              .catch(err => console.log('Falha ao registrar Service Worker:', err));
+          });
+        }
       }
     </script>
   </body>

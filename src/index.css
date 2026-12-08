@@ -43,65 +43,155 @@
 .text-logoGreen { color: #10B981; }
 .bg-logoGreen { background-color: #10B981; }
 
-/* REGRAS DE IMPRESSÃO PROFISSIONAL A4 */
+/* Bordas padronizadas infalíveis para cartelas de jogos (Stop / Adedonha) e tabelas escolares */
+.stop-student-slip {
+  border: 2.5px solid #000000 !important;
+}
+.stop-student-slip table,
+#stop-printable-sheet table,
+#escreva-print-portal table,
+.printable-table {
+  border: 2.5px solid #000000 !important;
+  border-collapse: collapse !important;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+.stop-student-slip th,
+.stop-student-slip td,
+#stop-printable-sheet th,
+#stop-printable-sheet td,
+#escreva-print-portal th,
+#escreva-print-portal td,
+.printable-table th,
+.printable-table td {
+  border: 2px solid #000000 !important;
+  border-width: 2px !important;
+  border-style: solid !important;
+  border-color: #000000 !important;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+/* REGRAS DE IMPRESSÃO PROFISSIONAL A4 (FOLHAS DE ATIVIDADES E JOGOS PEDAGÓGICOS) */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 4mm; /* Margem mínima para máximo aproveitamento e economia de papel */
   }
 
-  body, body * {
-    visibility: hidden;
+  body.print-landscape {
+    @page {
+      size: A4 landscape;
+      margin: 4mm;
+    }
   }
 
-  /* Oculta elementos que não devem ser impressos */
-  button, header, nav, .screen-only, .no-print {
+  html, body {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  /* ELIMINAÇÃO TOTAL DA PRIMEIRA PÁGINA EM BRANCO:
+     Quando a impressão é ativada via portal isolado, todos os elementos anteriores
+     são ocultados com display: none !important para que zero espaço vertical seja ocupado.
+     A folha inicia imediatamente no topo da página 1. */
+  body.is-printing-active > *:not(#escreva-print-portal) {
     display: none !important;
   }
 
-  /* Desfaz estilos de modal que bloqueavam o fluxo do papel na impressão */
-  .fixed, .inset-0, .z-50 {
-    position: static !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    box-shadow: none !important;
-    overflow: visible !important;
-  }
-
-  /* Força a visibilidade da folha A4 e seus filhos */
-  #printable-a4-sheet, #printable-a4-sheet * {
-    visibility: visible !important;
-    box-sizing: border-box !important;
-  }
-
-  #printable-a4-sheet {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+  #escreva-print-portal {
+    display: block !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 8mm !important;
-    box-shadow: none !important;
-    border: 2px solid #000 !important;
-    background: white !important;
-    color: black !important;
-    font-size: 11pt !important;
-    line-height: 1.35 !important;
-    page-break-inside: avoid !important;
-    page-break-after: avoid !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    position: static !important;
     overflow: visible !important;
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
   }
 
-  #printable-a4-sheet table {
+  #escreva-print-portal > div {
+    max-width: 100% !important;
     width: 100% !important;
-    table-layout: fixed !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
   }
 
-  #printable-a4-sheet td, #printable-a4-sheet th {
+  /* Esconde permanentemente elementos de interface na folha */
+  button, header, nav, aside, footer, .screen-only, .no-print {
+    display: none !important;
+  }
+
+  /* Remove restrições de modais e contêineres com overflow */
+  .fixed, .inset-0, .z-50, .overflow-y-auto, .overflow-hidden, .max-h-\[600px\], .max-h-\[620px\], .max-h-\[850px\] {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  /* Regras de impressão para tabelas e jogos (Stop / Adedonha) */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+  }
+
+  /* Garante que TODAS as bordas de células apareçam com nitidez e uniformidade na impressão */
+  .stop-student-slip,
+  [data-printable="true"] .stop-student-slip {
+    border: 2.5px solid #000000 !important;
+  }
+
+  .stop-student-slip table,
+  #stop-printable-sheet table,
+  #escreva-print-portal table,
+  .printable-table {
+    border: 2.5px solid #000000 !important;
+    border-collapse: collapse !important;
+  }
+
+  .stop-student-slip th,
+  .stop-student-slip td,
+  #stop-printable-sheet th,
+  #stop-printable-sheet td,
+  #escreva-print-portal th,
+  #escreva-print-portal td,
+  .printable-table th,
+  .printable-table td {
+    border: 2px solid #000000 !important;
+    border-width: 2px !important;
+    border-style: solid !important;
+    border-color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  td, th {
     word-break: break-word !important;
     overflow-wrap: break-word !important;
   }
+
+  /* Quebras de página controladas para A4 */
+  .break-before-page, .page-break-before {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+
+  .break-after-page, .page-break-after {
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .avoid-break-inside, .break-inside-avoid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
 }
+

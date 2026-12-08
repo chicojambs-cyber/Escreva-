@@ -110,12 +110,46 @@ export interface Student {
   psychogenesisSubHypothesis?: string;
 }
 
+export interface SchoolBranding {
+  id: string;
+  slug: string;
+  name: string;
+  logoDataUrl?: string;
+  primaryColor: string;
+  secondaryColor: string;
+  slogan: string;
+  manifesto: string;
+  dpoContact: string;
+  ownerUid?: string;
+  memberUids?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PilotRequest {
+  id: string;
+  schoolName: string;
+  cityState: string;
+  coordinatorName: string;
+  email: string;
+  whatsapp: string;
+  planInterest: 'escola_piloto' | 'escola' | 'rede_secretaria';
+  classesCount: string;
+  notes?: string;
+  status: 'pending' | 'contacted';
+  createdAt: string;
+}
+
 export interface ClassRoom {
   id: string;
   name: string;
   grade: GradeLevel;
   year: string;
   schoolName: string;
+  schoolId?: string;
+  lgpdConsentAt?: string;
+  lgpdConsentConfirmedBy?: string;
+  lgpdDpoContact?: string;
 }
 
 export interface PricingPlan {
