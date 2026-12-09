@@ -18,8 +18,10 @@ import { PilotRequestModal } from './LgpdModals';
 import { sendPilotRequest } from '../lib/firebase';
 import { PilotRequest } from '../types';
 
-export const HOTMART_CHECKOUT_URL =
+export const HOTMART_MONTHLY_URL = 'https://go.hotmart.com/V106919347A?off=x31sxd77';
+export const HOTMART_ANNUAL_URL =
   'https://hotmart.com/pt-br/marketplace/produtos/escreva/V106919347A?off=wb0jqjrj';
+export const HOTMART_CHECKOUT_URL = HOTMART_ANNUAL_URL;
 export const TRIAL_DURATION_DAYS = 7;
 export const TRIAL_DURATION_MS = TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
 export const STORAGE_TRIAL_START_KEY = 'escreva_plus_enterprise_trial_start';
@@ -294,21 +296,32 @@ export const TrialExpiredFullscreen: React.FC<TrialExpiredFullscreenProps> = ({
                   Para Professora Individual (B2C • Hotmart)
                 </span>
                 <h3 className="text-base font-black text-slate-900">
-                  Plano Professor — R$ 29,90/mês ou R$ 250/ano
+                  Plano Professor — R$ 29,90 por mês ou R$ 250 por ano
                 </h3>
                 <p className="text-xs text-slate-600">
                   Para professoras que querem usar com suas turmas, sem depender da escola.
                 </p>
               </div>
-              <a
-                href={HOTMART_CHECKOUT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider rounded-xl flex items-center justify-center gap-2"
-              >
-                <span>Plano Professor na Hotmart</span>
-                <ExternalLink className="w-4 h-4 text-emerald-100" />
-              </a>
+              <div className="space-y-2">
+                <a
+                  href={HOTMART_MONTHLY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 px-4 bg-white hover:bg-emerald-50 text-emerald-950 border-2 border-emerald-600 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition"
+                >
+                  <span>Assinar mensal — R$ 29,90/mês</span>
+                  <ExternalLink className="w-4 h-4 text-emerald-700 shrink-0" />
+                </a>
+                <a
+                  href={HOTMART_ANNUAL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl flex items-center justify-center gap-2 transition"
+                >
+                  <span>Assinar anual — R$ 250/ano</span>
+                  <ExternalLink className="w-4 h-4 text-emerald-100 shrink-0" />
+                </a>
+              </div>
             </div>
           </div>
 

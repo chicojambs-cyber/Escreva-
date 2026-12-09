@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
-import { Printer, Download, X, Sparkles, CheckCircle2, Award, Palette, Heart, Sun, Search, Smile, BookOpen, Type, RefreshCw } from 'lucide-react';
+import React, { useState } from 'react';
+import { Printer, Download, X, Sparkles, Award, Palette, Type, RefreshCw, Volume2, CopyCheck } from 'lucide-react';
 import { LiteracyActivity } from '../data/literacyData';
 import { SchoolBranding } from '../types';
 import { SchoolPrintHeader, SchoolPrintFooter } from './SchoolPrintHeader';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { printElement, exportToPDF } from '../utils/exportUtils';
+import { isSpeechSupported, speakText } from '../utils/speechUtils';
+import { QuickFeedbackWidget, FeedbackRating } from './QuickFeedbackWidget';
 
 interface LiteracyPrintModalProps {
   activity: LiteracyActivity | null;
@@ -13,6 +14,14 @@ interface LiteracyPrintModalProps {
   onClose: () => void;
   onSwapActivity?: (activity: LiteracyActivity) => void;
   schoolBranding?: SchoolBranding | null;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
@@ -22,35 +31,32 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
   onClose,
   onSwapActivity,
   schoolBranding = null,
+  onMarkSheetPrinted,
+  onSaveFeedback,
 }) => {
-  const printRef = useRef<HTMLDivElement>(null);
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('uppercase');
+  const [printBw, setPrintBw] = useState<boolean>(false);
+  const [perPage, setPerPage] = useState<1 | 2>(1);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
 
   if (!activity) return null;
 
   const handlePrint = () => {
-    window.print();
+    onMarkSheetPrinted?.();
+    printElement('literacy-printable-sheet', 'portrait');
   };
 
   const handleDownloadPdf = async () => {
-    if (!printRef.current) return;
+    onMarkSheetPrinted?.();
+    setIsExporting(true);
     try {
-      const canvas = await html2canvas(printRef.current, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-      });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const imgWidth = 210;
-      const pageHeight = 297;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      
-      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, Math.min(imgHeight, pageHeight));
-      pdf.save(`Atividade_Alfabetizacao_${activity.id}_${activity.stage}.pdf`);
-    } catch (e) {
-      console.error('Erro ao gerar PDF:', e);
-      window.print();
+      await exportToPDF(
+        'literacy-printable-sheet',
+        `Atividade_Alfabetizacao_${activity.id}_${activity.stage}`,
+        'portrait'
+      );
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -77,45 +83,73 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Font Case Selector */}
-            <div className="flex items-center gap-1.5 bg-white/15 text-white px-3 py-1.5 rounded-xl border border-emerald-300/40 text-xs font-bold">
-              <Type className="w-4 h-4 text-emerald-100 shrink-0" />
-              <span className="text-[11px] uppercase text-emerald-100 font-bold hidden md:inline">Fonte:</span>
+            <div className="flex items-center gap-1.5 bg-white/15 text-white px-2.5 py-1.5 rounded-xl border border-emerald-300/40 text-xs font-bold">
+              <Type className="w-3.5 h-3.5 text-emerald-100 shrink-0" />
               <select
                 value={fontCase}
                 onChange={(e) => setFontCase(e.target.value as 'default' | 'uppercase' | 'lowercase')}
+                aria-label="Estilo da letra para impressão"
                 className="bg-transparent text-white font-bold text-xs border-none focus:outline-none cursor-pointer"
               >
-                <option value="uppercase" className="bg-white text-slate-900">Apenas Maiúsculas (Caixa Alta / Bastão)</option>
-                <option value="lowercase" className="bg-white text-slate-900">Somente Minúsculas</option>
-                <option value="default" className="bg-white text-slate-900">Padrão (Língua Portuguesa)</option>
+                <option value="uppercase" className="bg-white text-slate-900">Caixa Alta (Bastão)</option>
+                <option value="lowercase" className="bg-white text-slate-900">Minúsculas</option>
+                <option value="default" className="bg-white text-slate-900">Padrão</option>
               </select>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setPrintBw((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                printBw
+                  ? 'bg-slate-900 text-white border-slate-700'
+                  : 'bg-white/15 text-white border-emerald-300/40 hover:bg-white/25'
+              }`}
+              title="Economiza tinta colorida imprimindo em preto e branco limpo"
+            >
+              {printBw ? 'P&B Econômico: ON' : 'Modo P&B'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPerPage((p) => (p === 1 ? 2 : 1))}
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1 ${
+                perPage === 2
+                  ? 'bg-amber-300 text-slate-950 border-amber-400'
+                  : 'bg-white/15 text-white border-emerald-300/40 hover:bg-white/25'
+              }`}
+              title="Alternar entre 1 ou 2 atividades na mesma folha A4"
+            >
+              <CopyCheck className="w-3.5 h-3.5" />
+              <span>{perPage} por A4</span>
+            </button>
 
             {onSwapActivity && (
               <button
                 onClick={() => onSwapActivity(activity)}
-                className="bg-emerald-800/70 hover:bg-emerald-800 text-emerald-50 font-bold text-xs px-3 py-2 rounded-xl border border-emerald-400/40 shadow-xs flex items-center gap-1.5 cursor-pointer transition"
+                className="bg-emerald-800/70 hover:bg-emerald-800 text-emerald-50 font-bold text-xs px-3 py-1.5 rounded-xl border border-emerald-400/40 shadow-xs flex items-center gap-1.5 cursor-pointer transition"
                 title="Trocar por outra atividade com a mesma habilidade da BNCC"
               >
-                <RefreshCw className="w-4 h-4 text-emerald-200" />
-                <span className="hidden sm:inline">Trocar Atividade</span>
+                <RefreshCw className="w-3.5 h-3.5 text-emerald-200" />
+                <span className="hidden sm:inline">Trocar</span>
               </button>
             )}
 
             <button
               onClick={handlePrint}
-              className="bg-white hover:bg-emerald-50 text-emerald-950 font-black text-xs px-3.5 py-2 rounded-xl border border-white shadow-xs flex items-center gap-1.5 cursor-pointer transition"
+              className="bg-white hover:bg-emerald-50 text-emerald-950 font-black text-xs px-3 py-1.5 rounded-xl border border-white shadow-xs flex items-center gap-1.5 cursor-pointer transition"
             >
-              <Printer className="w-4 h-4 text-emerald-700" />
-              <span className="hidden sm:inline">Imprimir (A4)</span>
+              <Printer className="w-3.5 h-3.5 text-emerald-700" />
+              <span className="hidden sm:inline">Imprimir A4</span>
             </button>
 
             <button
               onClick={handleDownloadPdf}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-2 rounded-xl border border-emerald-300/50 shadow-xs flex items-center gap-1.5 cursor-pointer transition"
+              disabled={isExporting}
+              className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-xs px-3 py-1.5 rounded-xl border border-emerald-300/50 shadow-xs flex items-center gap-1.5 cursor-pointer transition"
             >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">PDF</span>
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{isExporting ? 'Gerando...' : 'PDF'}</span>
             </button>
 
             <button
@@ -129,36 +163,52 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
         </div>
 
         {/* Printable Sheet Container */}
-        <div className="p-4 sm:p-8 overflow-y-auto bg-slate-50 print:p-0 print:bg-white flex-1" ref={printRef}>
-          <div className={`bg-white border-2 border-slate-900 p-6 sm:p-10 max-w-[210mm] mx-auto space-y-6 print:border-none print:p-0 ${
-            fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
-          }`}>
-            
-            {/* Header / School Branding White Label */}
-            <div className="pb-2 space-y-3">
-              <SchoolPrintHeader
-                school={schoolBranding}
-                documentTitle={`ALFABETIZAÇÃO • ${activity.stage.toUpperCase()}`}
-                rightMetaTop={`BNCC ${activity.bnccCode}`}
-                rightMetaBottom={activity.bnccDescription}
-              />
+        <div className="p-4 sm:p-6 overflow-y-auto bg-slate-50 print:p-0 print:bg-white flex-1 space-y-4">
+          <div
+            id="literacy-printable-sheet"
+            data-printable="true"
+            data-print-bw={printBw ? 'true' : 'false'}
+            data-print-font-case={fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'mixed'}
+            className={`font-reading bg-white border-2 border-slate-900 p-5 sm:p-8 max-w-[210mm] mx-auto space-y-4 print:border-none print:p-0 ${
+              fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
+            } ${printBw ? 'print-bw-economic' : ''}`}
+          >
+            {Array.from({ length: perPage }).map((_, copyIdx) => (
+              <div
+                key={copyIdx}
+                className={`${perPage === 2 && copyIdx === 0 ? 'pb-4 border-b-2 border-dashed border-slate-400' : ''} space-y-4`}
+              >
+                {/* Header / School Branding White Label */}
+                <div className="pb-2 space-y-2.5">
+                  <SchoolPrintHeader
+                    school={schoolBranding}
+                    documentTitle={`ALFABETIZAÇÃO • ${activity.stage.toUpperCase()}`}
+                    rightMetaTop={`BNCC ${activity.bnccCode}`}
+                    rightMetaBottom={activity.bnccDescription}
+                  />
 
-              {/* Student Info Box */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 text-xs font-bold text-slate-800">
-                <div>
-                  <span className="text-[11px] text-emerald-800 uppercase font-black block">Aluno(a):</span>
-                  <p className="font-extrabold text-slate-900 underline decoration-emerald-400 underline-offset-4">{studentName}</p>
+                  {/* Faixa padronizada: Ano · Eixo · BNCC · Nível · Tempo */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 text-[11px] font-bold text-slate-800">
+                    <span>Ano: {studentGrade} · Eixo: Alfabetização · BNCC: {activity.bnccCode}</span>
+                    <span>Nível: {activity.stage} · Tempo: ~15 min</span>
+                  </div>
+
+                  {/* Student Info Box */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200 text-xs font-bold text-slate-800">
+                    <div>
+                      <span className="text-[10px] text-emerald-800 uppercase font-black block">Aluno(a):</span>
+                      <p className="font-extrabold text-slate-900 underline decoration-emerald-400 underline-offset-4">{studentName}</p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-emerald-800 uppercase font-black block">Turma / Fase:</span>
+                      <p className="font-extrabold text-slate-900">{studentGrade}</p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-emerald-800 uppercase font-black block">Data:</span>
+                      <p className="font-extrabold text-slate-900">____ / ____ / 2027</p>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-[11px] text-emerald-800 uppercase font-black block">Turma / Fase:</span>
-                  <p className="font-extrabold text-slate-900">{studentGrade}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] text-emerald-800 uppercase font-black block">Data &amp; Professor(a):</span>
-                  <p className="font-extrabold text-slate-900">____ / ____ / 2026</p>
-                </div>
-              </div>
-            </div>
 
             {/* Activity Main Title & Instructions */}
             <div className="space-y-3">
@@ -172,15 +222,38 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
               </div>
 
               {/* Instruction Box in Large Clear Box */}
-              <div className="bg-amber-50/80 border-2 border-amber-400 p-4 rounded-xl space-y-1.5">
-                <div className="flex items-center gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
-                  <span>INSTRUÇÕES PARA O(A) ALUNO(A):</span>
+              <div className="bg-amber-50/80 border-2 border-amber-400 p-3.5 rounded-xl space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-600" />
+                    <span>INSTRUÇÃO PARA O(A) ALUNO(A):</span>
+                  </span>
+                  {isSpeechSupported() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakText(`${activity.printableTask.title}. ${activity.printableTask.instructionText}`)
+                      }
+                      className="no-print px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 rounded-lg text-[11px] font-black inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Ouvir instrução</span>
+                    </button>
+                  )}
                 </div>
-                <p className="text-xs sm:text-sm font-extrabold text-slate-900 whitespace-pre-line leading-relaxed tracking-wide font-mono">
+                <p className="text-sm font-bold text-slate-900 whitespace-pre-line leading-relaxed font-reading">
                   {activity.printableTask.instructionText}
                 </p>
-                <div className="pt-2 text-[11px] font-bold text-emerald-950 bg-emerald-100/80 p-2.5 rounded-lg border border-emerald-300 flex items-center gap-2">
+                {activity.printableTask.items[0] && (
+                  <div className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800">
+                    <span className="text-emerald-800">Exemplo respondido:</span>{' '}
+                    {activity.printableTask.items[0].iconEmoji} {activity.printableTask.items[0].label}
+                    {activity.printableTask.items[0].missingPart
+                      ? ` → Complete observando o som (${activity.printableTask.items[0].soundTip})`
+                      : ` (${activity.printableTask.items[0].syllablesCount || 2} sílabas)`}
+                  </div>
+                )}
+                <div className="pt-1 text-[11px] font-bold text-emerald-950 bg-emerald-100/80 p-2 rounded-lg border border-emerald-300 flex items-center gap-2">
                   <Palette className="w-4 h-4 text-emerald-700 shrink-0" />
                   <span>DICA DE COLORIR: {activity.printableTask.coloringGuide}</span>
                 </div>
@@ -350,11 +423,22 @@ export const LiteracyPrintModal: React.FC<LiteracyPrintModalProps> = ({
               </div>
             </div>
 
-            <SchoolPrintFooter
-              school={schoolBranding}
-              rightText={`BNCC ${activity.bnccCode} • Página 1 de 1`}
-            />
+                <SchoolPrintFooter
+                  school={schoolBranding}
+                  rightText={`BNCC ${activity.bnccCode} • ${perPage === 2 ? `Cópia ${copyIdx + 1}/2` : 'Página 1 de 1'}`}
+                />
+              </div>
+            ))}
+          </div>
 
+          <div className="max-w-[210mm] mx-auto no-print">
+            <QuickFeedbackWidget
+              contextType="sheet"
+              contextId={`literacy_${activity.id}`}
+              contextTitle={activity.title}
+              onSaveFeedback={onSaveFeedback}
+              compact
+            />
           </div>
         </div>
 

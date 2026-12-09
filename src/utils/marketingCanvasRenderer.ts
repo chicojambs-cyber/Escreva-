@@ -269,7 +269,7 @@ export function renderSlideToCanvas(
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#047857';
   ctx.font = '900 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.fillText(customizer.schoolName || 'R$ 29,90/mês • R$ 150/semestre • R$ 250/ano', 70, footerY + 22);
+  ctx.fillText(customizer.schoolName || 'R$ 29,90/mês ou R$ 250/ano', 70, footerY + 22);
 
   ctx.fillStyle = '#064e3b';
   ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';

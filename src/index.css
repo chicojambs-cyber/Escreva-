@@ -2,28 +2,51 @@
 
 @layer base {
   :root {
-    --logo-navy: #0C2340;
+    --surface-canvas: #F8FAFC;
+    --surface-card: #FFFFFF;
+    --surface-soft: #ECFDF5;
+    --accent-primary: #047857;
+    --text-main: #0F172A;
+    --text-muted: #475569;
+    --alert-warning: #B45309;
+    --alert-error: #BE123C;
+    --logo-navy: #0F172A;
     --logo-cyan: #00B4D8;
     --logo-blue: #2563EB;
     --logo-purple: #8B5CF6;
     --logo-pink: #EC4899;
     --logo-orange: #F97316;
-    --logo-green: #10B981;
+    --logo-green: #047857;
   }
 
   body {
-    font-family: 'Nunito', sans-serif;
-    background-color: #F8FAFC;
-    color: #0C2340;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--surface-canvas);
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #047857;
+    outline-offset: 2px;
   }
 }
 
 .font-display {
-  font-family: 'Fredoka', 'Nunito', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-.text-logoNavy { color: #0C2340; }
-.bg-logoNavy { background-color: #0C2340; }
+.font-reading {
+  font-family: 'Andika', sans-serif;
+  letter-spacing: 0.025em;
+}
+
+.text-logoNavy { color: #0F172A; }
+.bg-logoNavy { background-color: #0F172A; }
 
 .text-logoCyan { color: #00B4D8; }
 .bg-logoCyan { background-color: #00B4D8; }
@@ -40,8 +63,46 @@
 .text-logoOrange { color: #F97316; }
 .bg-logoOrange { background-color: #F97316; }
 
-.text-logoGreen { color: #10B981; }
-.bg-logoGreen { background-color: #10B981; }
+.text-logoGreen { color: #047857; }
+.bg-logoGreen { background-color: #047857; }
+
+/* Modo Econômico P&B na prévia e na impressão (zero preenchimento de tinta, alto contraste preto) */
+.print-bw-economic,
+.print-bw-clean,
+[data-print-bw="true"] {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+.print-bw-economic *,
+.print-bw-clean *,
+[data-print-bw="true"] * {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+  box-shadow: none !important;
+}
+.print-bw-economic .print-bw-keep-border,
+.print-bw-clean .print-bw-keep-border,
+[data-print-bw="true"] .print-bw-keep-border {
+  border: 1.5px solid #000000 !important;
+}
+
+/* Modo 2 por folha A4 */
+.print-2up,
+[data-print-2up="true"] {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 6mm !important;
+}
+.print-2up-item {
+  border-bottom: 1.5px dashed #475569;
+  padding-bottom: 4mm;
+}
+.print-2up-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
 
 /* Bordas padronizadas infalíveis para cartelas de jogos (Stop / Adedonha) e tabelas escolares */
 .stop-student-slip {
@@ -79,11 +140,13 @@
     margin: 4mm; /* Margem mínima para máximo aproveitamento e economia de papel */
   }
 
+  @page landscape {
+    size: A4 landscape;
+    margin: 4mm;
+  }
+
   body.print-landscape {
-    @page {
-      size: A4 landscape;
-      margin: 4mm;
-    }
+    page: landscape;
   }
 
   html, body {

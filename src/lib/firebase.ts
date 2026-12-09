@@ -1123,3 +1123,64 @@ export async function migrateLocalDataToCloud(
 
   return { migratedCount };
 }
+
+/**
+ * ==========================================
+ * RASCUNHOS DE DIAGNÓSTICO E FEEDBACK RÁPIDO
+ * ==========================================
+ */
+export async function saveDiagnosticDraftToFirestore(
+  userId: string,
+  draft: Record<string, any>
+) {
+  if (!userId) return;
+  const path = `users/${userId}/drafts/diagnostic`;
+  try {
+    await setDoc(doc(db, 'users', userId, 'drafts', 'diagnostic'), draft, { merge: true });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function loadDiagnosticDraftFromFirestore(userId: string) {
+  if (!userId) return null;
+  const path = `users/${userId}/drafts/diagnostic`;
+  try {
+    const snap = await getDoc(doc(db, 'users', userId, 'drafts', 'diagnostic'));
+    return snap.exists() ? snap.data() : null;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+    return null;
+  }
+}
+
+export async function deleteDiagnosticDraftFromFirestore(userId: string) {
+  if (!userId) return;
+  const path = `users/${userId}/drafts/diagnostic`;
+  try {
+    await deleteDoc(doc(db, 'users', userId, 'drafts', 'diagnostic'));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function saveQuickFeedbackToFirestore(
+  userId: string,
+  entry: {
+    id: string;
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: 'worked' | 'partial' | 'hard';
+    createdAt: string;
+  }
+) {
+  if (!userId) return;
+  const path = `users/${userId}/feedback/${entry.id}`;
+  try {
+    await setDoc(doc(db, 'users', userId, 'feedback', entry.id), entry);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+

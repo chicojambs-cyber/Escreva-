@@ -17,8 +17,16 @@ import {
 } from 'lucide-react';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
 import { GamePrintFontCase, GamePrintFontSelector, formatTokenCase } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+  getGameScaleClasses
+} from './GameUxChrome';
 import { SchoolBranding } from '../../types';
 import { SchoolPrintHeader } from '../SchoolPrintHeader';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 
 export interface CrosswordItem {
   word: string;
@@ -238,17 +246,53 @@ interface CrosswordGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (value: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: (value: boolean) => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const CrosswordGame: React.FC<CrosswordGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+  const scaleClasses = getGameScaleClasses(activeTextScale);
+
+  const [localPrintBw, setLocalPrintBw] = useState<boolean>(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? setLocalPrintBw;
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
+  const [clueCursor, setClueCursor] = useState(0);
+  const [editorNotice, setEditorNotice] = useState<string | null>(null);
 
   const [selectedPresetName, setSelectedPresetName] = useState<string>('Animais da Natureza');
   const [customThemeInput, setCustomThemeInput] = useState<string>('');
@@ -325,9 +369,10 @@ export const CrosswordGame: React.FC<CrosswordGameProps> = ({
 
   const handleRemoveWordFromTheme = (index: number) => {
     if (items.length <= 4) {
-      alert('Mantenha pelo menos 4 palavras para montar as palavras cruzadas.');
+      setEditorNotice('Mantenha pelo menos 4 palavras para montar as palavras cruzadas.');
       return;
     }
+    setEditorNotice(null);
     setItems(items.filter((_, i) => i !== index));
   };
 
@@ -583,13 +628,21 @@ export const CrosswordGame: React.FC<CrosswordGameProps> = ({
     .filter(w => w.direction === 'down')
     .sort((a, b) => a.number - b.number);
 
+  const orderedClues = useMemo(
+    () => [...acrossWords, ...downWords].sort((a, b) => a.number - b.number),
+    [acrossWords, downWords]
+  );
+  const activeClueWord = orderedClues[clueCursor % Math.max(1, orderedClues.length)];
+
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('crossword-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
+    onMarkSheetPrinted?.();
     setIsExporting(true);
     try {
       await exportToPDF('crossword-printable-sheet', `palavras-cruzadas-${activeThemeTitle}`, 'portrait');
@@ -799,12 +852,17 @@ export const CrosswordGame: React.FC<CrosswordGameProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
-                Palavras Cadastradas para o Tema "{activeThemeTitle}"
+                Palavras Cadastradas para o Tema &quot;{activeThemeTitle}&quot;
               </span>
               <span className="text-[10px] text-slate-500 font-semibold">
                 As palavras cruzadas serão geradas exclusivamente a partir desta lista
               </span>
             </div>
+            {editorNotice && (
+              <div className="px-3 py-1.5 bg-amber-100 border border-amber-300 text-amber-950 rounded-lg text-[11px] font-bold">
+                {editorNotice}
+              </div>
+            )}
 
             {/* ADICIONAR PALAVRA */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-white p-3 rounded-xl border border-emerald-200">
@@ -876,13 +934,28 @@ export const CrosswordGame: React.FC<CrosswordGameProps> = ({
         </div>
       </div>
 
+      <GameTopUxBar
+        gameTitle={`Palavras Cruzadas — ${activeThemeTitle}`}
+        instructionText={`Leia cada pista numerada e escreva uma letra por quadradinho sobre o tema ${activeThemeTitle}.`}
+        textScale={activeTextScale}
+        onChangeTextScale={handleTextScaleChange}
+        printBw={activePrintBw}
+        onTogglePrintBw={() => handleToggleBw(!activePrintBw)}
+        onOpenWhiteboard={() => {
+          onMarkGamePlayed?.();
+          setIsWhiteboardOpen(true);
+        }}
+        onFinishRound={() => setIsEndSummaryOpen(true)}
+      />
+
       {/* ÁREA DA FOLHA IMPRIMÍVEL (A4) COM FUNDO BRANCO E GRADE PERFEITA */}
       <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50 max-h-[850px] overflow-y-auto">
         <div 
           id="crossword-printable-sheet" 
           data-printable="true"
           data-print-font-case={activePrintFontCase}
-          className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs max-w-2xl mx-auto space-y-3 sm:space-y-3.5 border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'}`}
+          data-print-bw={activePrintBw ? 'true' : 'false'}
+          className={`bg-white font-reading p-4 sm:p-5 rounded-2xl shadow-xs max-w-2xl mx-auto space-y-3 sm:space-y-3.5 border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'} ${activePrintBw ? 'print-bw-economic' : ''}`}
         >
           {schoolBranding?.name && (
             <SchoolPrintHeader
@@ -1048,6 +1121,55 @@ export const CrosswordGame: React.FC<CrosswordGameProps> = ({
           </div>
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle={`Palavras Cruzadas · ${activeThemeTitle}`}
+        mainDisplay={
+          activeClueWord
+            ? `${activeClueWord.number}. ${activeClueWord.clue}`
+            : activeThemeTitle
+        }
+        subDisplay={
+          activeClueWord
+            ? `${activeClueWord.icon} Direção: ${
+                activeClueWord.direction === 'across' ? 'Horizontal (→)' : 'Vertical (↓)'
+              } · ${activeClueWord.word.length} letras`
+            : 'Discuta cada pista na lousa e conte as letras com a turma!'
+        }
+        badgeText={`Pista ${(clueCursor % Math.max(1, orderedClues.length)) + 1} de ${orderedClues.length}`}
+        extraItems={orderedClues.map(
+          (w) => `#${w.number} (${w.direction === 'across' ? '→' : '↓'} ${w.word.length} letras)`
+        )}
+        fontCase={activePrintFontCase}
+        nextLabel="Próxima Pista"
+        onNext={() => setClueCursor((c) => (c + 1) % Math.max(1, orderedClues.length))}
+        onPrev={() =>
+          setClueCursor((c) => (c - 1 + Math.max(1, orderedClues.length)) % Math.max(1, orderedClues.length))
+        }
+        canPrev={orderedClues.length > 1}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="crossword"
+        gameTitle={`Palavras Cruzadas — ${activeThemeTitle}`}
+        starsEarned={3}
+        skillWorked="Segmentação lexical, análise letra a letra e correspondência grafema-fonema (EF02LP02 / EF02LP04)."
+        homeSheetTitle="Segmentação de Palavras e Cruzadinha (Ficha Impressa)"
+        onRepeat={() => {
+          setClueCursor(0);
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

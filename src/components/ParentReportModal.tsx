@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Printer, FileText, FileCode, CheckCircle2, Copy, Sparkles } from 'lucide-react';
+import { X, Printer, FileText, FileCode, CheckCircle2, Copy, Sparkles, MessageCircle } from 'lucide-react';
 import { StudentData, ActivityItem } from '../App';
 import { SchoolBranding } from '../types';
 import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
 import { SchoolPrintHeader, SchoolPrintFooter } from './SchoolPrintHeader';
+import { getSimpleRaioXExplanation } from '../data/psychogenesisData';
 
 interface ParentReportModalProps {
   isOpen: boolean;
@@ -114,8 +115,16 @@ export const ParentReportModal: React.FC<ParentReportModalProps> = ({
     `${currentStudent.name} tem demonstrado empenho e avanço consistente nas fichas de intervenção individualizadas.`
   );
   const [copied, setCopied] = useState(false);
+  const [copiedWhatsapp, setCopiedWhatsapp] = useState(false);
+  const [reportMode, setReportMode] = useState<'compact' | 'detailed'>('compact');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [exportPdfSuccess, setExportPdfSuccess] = useState(false);
+
+  const firstName = (currentStudent.name || 'Aluno(a)').split(' ')[0];
+  const simpleSummary = getSimpleRaioXExplanation(
+    currentStudent.psychogenesisSubHypothesis || currentStudent.writingHypothesis || 'silabico',
+    firstName
+  );
 
   useEffect(() => {
     if (schoolBranding?.name) {
@@ -232,6 +241,27 @@ Ciente dos Pais / Responsáveis
     });
   };
 
+  const copyWhatsAppSummary = () => {
+    const waText = [
+      `*${schoolName || 'Escreva+'} — Resumo da Evolução de ${currentStudent.name}*`,
+      `Turma: ${currentStudent.grade} | Data: ${new Date().toLocaleDateString('pt-BR')}`,
+      ``,
+      `✅ *O que ${firstName} já faz:* ${simpleSummary.whatStudentDoes}`,
+      `🌱 *O que ainda está praticando:* ${simpleSummary.whatStillConfuses}`,
+      `🎯 *Próximo passo na escola:* ${simpleSummary.nextStep}`,
+      ``,
+      `📊 *Progresso:* ${completedCount} de ${totalCount} fichas concluídas (${avgScore}% de média).`,
+      `💬 *Recado da professora:* "${teacherComment}"`,
+      ``,
+      `🏠 *Para fazer em casa (10 min):* ${simpleSummary.homeActivity}`,
+    ].join('\n');
+
+    navigator.clipboard.writeText(waText).then(() => {
+      setCopiedWhatsapp(true);
+      setTimeout(() => setCopiedWhatsapp(false), 3000);
+    });
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4 overflow-y-auto"
@@ -279,40 +309,70 @@ Ciente dos Pais / Responsáveis
               </select>
             )}
 
+            <div className="inline-flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => setReportMode('compact')}
+                className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${
+                  reportMode === 'compact' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300'
+                }`}
+              >
+                Resumo 1 Página
+              </button>
+              <button
+                type="button"
+                onClick={() => setReportMode('detailed')}
+                className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${
+                  reportMode === 'detailed' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-slate-300'
+                }`}
+              >
+                Histórico Completo
+              </button>
+            </div>
+
+            <button
+              onClick={copyWhatsAppSummary}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-2 rounded-xl text-xs flex items-center space-x-1.5 transition border border-emerald-400 cursor-pointer"
+              title="Copiar resumo pronto em linguagem simples para enviar no WhatsApp da família"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>{copiedWhatsapp ? 'Copiado p/ WhatsApp!' : 'Copiar p/ WhatsApp'}</span>
+            </button>
+
             <button
               onClick={copyReportText}
               className="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center space-x-1.5 transition border border-slate-700 cursor-pointer"
             >
               <Copy className="w-4 h-4 text-amber-400" />
-              <span>{copied ? 'Copiado!' : 'Copiar Texto'}</span>
+              <span>{copied ? 'Copiado!' : 'Texto'}</span>
             </button>
 
             <button
               onClick={handleExportDoc}
-              className="bg-blue-300 hover:bg-blue-200 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-blue-400"
+              className="bg-blue-300 hover:bg-blue-200 text-slate-950 font-black px-3 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-blue-400"
               title="Exportar como documento Word (.doc)"
             >
               <FileCode className="w-4 h-4 text-slate-950" />
-              <span>Exportar .DOC</span>
+              <span>.DOC</span>
             </button>
 
             <button
               onClick={handleExportPDF}
               disabled={isExportingPdf}
-              className="bg-indigo-300 hover:bg-indigo-200 disabled:opacity-50 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-indigo-400"
+              className="bg-indigo-300 hover:bg-indigo-200 disabled:opacity-50 text-slate-950 font-black px-3 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-indigo-400"
               title="Exportar como documento PDF (.pdf)"
             >
               <FileText className="w-4 h-4 text-slate-950" />
-              <span>{isExportingPdf ? 'Gerando PDF...' : exportPdfSuccess ? '✓ PDF Exportado!' : 'Exportar .PDF'}</span>
+              <span>{isExportingPdf ? 'Gerando...' : exportPdfSuccess ? '✓ PDF!' : 'Baixar PDF (1 pág.)'}</span>
             </button>
 
             <button
               onClick={handlePrint}
-              className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-emerald-500"
+              className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-3 py-2 rounded-xl text-xs flex items-center space-x-1.5 shadow-md transition cursor-pointer active:scale-95 border border-emerald-500"
               title="Imprimir relatório em A4"
             >
               <Printer className="w-4 h-4 text-slate-950" />
-              <span>Imprimir A4</span>
+              <span>Imprimir</span>
             </button>
 
             <button
@@ -420,25 +480,55 @@ Ciente dos Pais / Responsáveis
 
             {/* Performance Summary Metrics */}
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
-                <span className="text-[10px] font-bold text-emerald-800 uppercase block">Aproveitamento Média</span>
-                <span className="text-xl font-black text-emerald-900">{avgScore}%</span>
+              <div className="p-2.5 bg-emerald-50 rounded-xl border border-emerald-200">
+                <span className="text-[10px] font-bold text-emerald-800 uppercase block">Aproveitamento</span>
+                <span className="text-lg font-black text-emerald-900">{avgScore}%</span>
               </div>
-              <div className="p-3 bg-purple-50 rounded-xl border border-purple-200">
+              <div className="p-2.5 bg-purple-50 rounded-xl border border-purple-200">
                 <span className="text-[10px] font-bold text-purple-800 uppercase block">Fichas Concluídas</span>
-                <span className="text-xl font-black text-purple-900">{completedCount} / {totalCount}</span>
+                <span className="text-lg font-black text-purple-900">{completedCount} / {totalCount}</span>
               </div>
-              <div className="p-3 bg-cyan-50 rounded-xl border border-cyan-200">
+              <div className="p-2.5 bg-cyan-50 rounded-xl border border-cyan-200">
                 <span className="text-[10px] font-bold text-cyan-800 uppercase block">Taxa de Sucesso</span>
-                <span className="text-xl font-black text-cyan-900">{Math.round((completedCount / (totalCount || 1)) * 100)}%</span>
+                <span className="text-lg font-black text-cyan-900">{Math.round((completedCount / (totalCount || 1)) * 100)}%</span>
               </div>
             </div>
 
-            {/* Competence Axis Progress Table */}
-            <div className="space-y-2">
-              <h3 className="font-display font-black text-sm text-slate-900 uppercase tracking-wider border-b border-slate-300 pb-1">
-                📊 Mapeamento de Evolução por Eixos da BNCC (Ponto A ➔ Ponto B):
-              </h3>
+            {/* Linguagem Simples para a Família (sempre no topo no modo 1 página) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+                <span className="text-[10px] font-black uppercase text-emerald-800 block">
+                  O que {firstName} já faz
+                </span>
+                <p className="text-xs font-semibold text-slate-800 leading-snug">
+                  {simpleSummary.whatStudentDoes}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                <span className="text-[10px] font-black uppercase text-amber-800 block">
+                  O que ainda confunde
+                </span>
+                <p className="text-xs font-semibold text-slate-800 leading-snug">
+                  {simpleSummary.whatStillConfuses}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-white border border-slate-300 space-y-1">
+                <span className="text-[10px] font-black uppercase text-slate-700 block">
+                  Próximo passo na sala
+                </span>
+                <p className="text-xs font-semibold text-slate-800 leading-snug">
+                  {simpleSummary.nextStep}
+                </p>
+              </div>
+            </div>
+
+            {reportMode === 'detailed' && (
+              <>
+                {/* Competence Axis Progress Table */}
+                <div className="space-y-2">
+                  <h3 className="font-display font-black text-sm text-slate-900 uppercase tracking-wider border-b border-slate-300 pb-1">
+                    📊 Mapeamento de Evolução por Eixos da BNCC (Ponto A ➔ Ponto B):
+                  </h3>
 
               <div className="border border-slate-300 rounded-xl overflow-hidden text-xs">
                 <table className="w-full text-left border-collapse">
@@ -547,29 +637,29 @@ Ciente dos Pais / Responsáveis
                     )}
                   </tbody>
                 </table>
+                </div>
               </div>
-            </div>
+              </>
+            )}
 
             {/* Qualitative Teacher Comment */}
             <div className="space-y-1.5">
               <h3 className="font-display font-black text-sm text-slate-900 uppercase tracking-wider border-b border-slate-300 pb-1">
                 💬 Parecer Pedagógico do Professor(a):
               </h3>
-              <p className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 leading-relaxed italic">
-                "{teacherComment}"
+              <p className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 leading-relaxed italic">
+                &quot;{teacherComment}&quot;
               </p>
             </div>
 
-            {/* Recommendations for Family */}
-            <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl text-xs space-y-1.5 text-amber-900">
-              <p className="font-black flex items-center space-x-1">
-                <span>💡 Como os Pais Podem Apoiar em Casa:</span>
+            {/* 1 Prática em Casa de 10 minutos (Linguagem simples) */}
+            <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs space-y-1 text-amber-950">
+              <p className="font-black">
+                🏠 Sugestão prática de 10 minutos para fazer em casa:
               </p>
-              <ul className="list-disc list-inside space-y-1 font-semibold text-slate-800">
-                <li>Incentive a criança a contar histórias e escrever pequenos bilhetes ou listas em família.</li>
-                <li>Elogie a dedicação e valorize cada avanço na escrita, promovendo a autoconfiança.</li>
-                <li>Reserve 10 minutos diários para leitura conjunta de livros ou historinhas ilustradas.</li>
-              </ul>
+              <p className="font-semibold text-slate-800 leading-relaxed">
+                {simpleSummary.homeActivity}
+              </p>
             </div>
 
             {/* Signatures Block */}

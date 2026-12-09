@@ -17,8 +17,16 @@ import {
 } from 'lucide-react';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
 import { GamePrintFontCase, GamePrintFontSelector, formatTokenCase } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+  getGameScaleClasses
+} from './GameUxChrome';
 import { SchoolBranding } from '../../types';
 import { SchoolPrintHeader } from '../SchoolPrintHeader';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 
 export type DifficultyLevel = 'facil' | 'medio' | 'avancado';
 
@@ -302,17 +310,51 @@ interface OrthographicDetectiveGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (value: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: (value: boolean) => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const OrthographicDetectiveGame: React.FC<OrthographicDetectiveGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+  const scaleClasses = getGameScaleClasses(activeTextScale);
+
+  const [localPrintBw, setLocalPrintBw] = useState<boolean>(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? setLocalPrintBw;
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
 
   // O PROFESSOR DETERMINA O TEMA A SER TRABALHADO
   const [teacherDefinedTheme, setTeacherDefinedTheme] = useState<string>('Animais da Natureza');
@@ -367,10 +409,12 @@ export const OrthographicDetectiveGame: React.FC<OrthographicDetectiveGameProps>
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('detective-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
+    onMarkSheetPrinted?.();
     setIsExporting(true);
     try {
       await exportToPDF('detective-printable-sheet', `detetive-ortografico-${displayedTitle}`, 'portrait');
@@ -566,13 +610,28 @@ export const OrthographicDetectiveGame: React.FC<OrthographicDetectiveGameProps>
         </div>
       </div>
 
+      <GameTopUxBar
+        gameTitle={`Detetive Ortográfico — ${displayedTitle}`}
+        instructionText={`Descubra e circule as ${activeCase.errorsList.length} palavras com grafia incorreta no texto e depois reescreva corretamente.`}
+        textScale={activeTextScale}
+        onChangeTextScale={handleTextScaleChange}
+        printBw={activePrintBw}
+        onTogglePrintBw={() => handleToggleBw(!activePrintBw)}
+        onOpenWhiteboard={() => {
+          onMarkGamePlayed?.();
+          setIsWhiteboardOpen(true);
+        }}
+        onFinishRound={() => setIsEndSummaryOpen(true)}
+      />
+
       {/* ÁREA DA FOLHA IMPRIMÍVEL (A4) */}
       <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50 max-h-[850px] overflow-y-auto">
         <div 
           id="detective-printable-sheet" 
           data-printable="true"
           data-print-font-case={activePrintFontCase}
-          className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs max-w-2xl mx-auto space-y-3 sm:space-y-3.5 border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'}`}
+          data-print-bw={activePrintBw ? 'true' : 'false'}
+          className={`bg-white font-reading p-4 sm:p-5 rounded-2xl shadow-xs max-w-2xl mx-auto space-y-3 sm:space-y-3.5 border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'} ${activePrintBw ? 'print-bw-economic' : ''}`}
         >
           {schoolBranding?.name && (
             <SchoolPrintHeader
@@ -621,7 +680,7 @@ export const OrthographicDetectiveGame: React.FC<OrthographicDetectiveGameProps>
               <span>Texto para Perícia Ortográfica:</span>
               <span>{activeCase.errorsList.length} erros camuflados para desvendar</span>
             </div>
-            <p className="text-xs sm:text-[13px] text-slate-900 leading-relaxed indent-6 font-serif text-justify">
+            <p className={`text-slate-900 leading-relaxed indent-6 font-reading text-justify ${scaleClasses.body}`}>
               {displayedTextWithErrors}
             </p>
           </div>
@@ -680,6 +739,47 @@ export const OrthographicDetectiveGame: React.FC<OrthographicDetectiveGameProps>
           </div>
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle={`Detetive Ortográfico · ${displayedTitle}`}
+        mainDisplay={displayedTextWithErrors}
+        subDisplay={
+          activeCase.continuationPrompt ||
+          `Missão da turma: encontre os ${activeCase.errorsList.length} erros camuflados no texto!`
+        }
+        badgeText={`Tema: ${teacherDefinedTheme} · ${activeCase.errorsList.length} pistas`}
+        fontCase={activePrintFontCase}
+        nextLabel="Outro Caso do Tema"
+        onNext={handleAlterThemes}
+        onPrev={() => {
+          setVariationIndex((v) => Math.max(0, v - 1));
+          setCustomEditableTitle('');
+          setCustomEditableText('');
+        }}
+        canPrev={variationIndex > 0}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="detective"
+        gameTitle={`Detetive Ortográfico — ${displayedTitle}`}
+        starsEarned={3}
+        skillWorked="Revisão ortográfica reflexiva, identificação de irregularidades contextuais e reescrita (EF03LP01 / EF04LP01)."
+        homeSheetTitle="Detetive Ortográfico R/RR e S/SS (Ficha Impressa)"
+        onRepeat={() => {
+          handleAlterThemes();
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

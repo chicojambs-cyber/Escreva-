@@ -16,18 +16,29 @@ import {
   Copy,
   PlusCircle,
   RefreshCw,
-  Type
+  Type,
+  Volume2
 } from 'lucide-react';
 import { ClassRoom, Student, GradeLevel, SchoolBranding } from '../types';
 import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
 import { generateInfiniteEssayTheme, GeneratedThemeData } from '../utils/proceduralGenerators';
 import { SchoolPrintHeader, SchoolPrintFooter } from './SchoolPrintHeader';
+import { isSpeechSupported, speakText } from '../utils/speechUtils';
+import { QuickFeedbackWidget, FeedbackRating } from './QuickFeedbackWidget';
 
 interface TextThemeGeneratorViewProps {
   classes: ClassRoom[];
   students: Student[];
   onAttachToStudentProgress?: (studentId: string, themeTitle: string, genre: string) => void;
   schoolBranding?: SchoolBranding | null;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 const PRESET_THEMES = [
@@ -56,6 +67,8 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
   students,
   onAttachToStudentProgress,
   schoolBranding = null,
+  onMarkSheetPrinted,
+  onSaveFeedback,
 }) => {
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>('3º ano');
   const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || '');
@@ -69,6 +82,8 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
   const [customInstructions, setCustomInstructions] = useState('Enfatizar parágrafos bem delimitados com início, meio e fim.');
   const [lineCount, setLineCount] = useState<number>(20);
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('default');
+  const [printBw, setPrintBw] = useState<boolean>(false);
+  const [sheetsPerPage, setSheetsPerPage] = useState<1 | 2>(1);
 
   const [isLoading, setIsLoading] = useState(false);
   const [generatedTheme, setGeneratedTheme] = useState<GeneratedThemeData | null>(null);
@@ -148,15 +163,18 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
   const selectedClassObj = classes.find((c) => c.id === selectedClassId);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('theme-printable-a4-sheet');
   };
 
   const handleExportPDF = () => {
+    onMarkSheetPrinted?.();
     const filename = `tema-redacao-${(generatedTheme?.title || 'producao-texto').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     exportToPDF('theme-printable-a4-sheet', filename);
   };
 
   const handleExportDoc = () => {
+    onMarkSheetPrinted?.();
     const filename = `tema-redacao-${(generatedTheme?.title || 'producao-texto').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     exportToDoc('theme-printable-a4-sheet', generatedTheme?.title || 'Ficha de Produção de Texto', filename);
   };
@@ -480,13 +498,56 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
 
               <button
                 type="button"
+                onClick={() => setPrintBw((v) => !v)}
+                className={`px-3 py-1.5 text-xs font-black rounded-xl border cursor-pointer transition ${
+                  printBw
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white hover:bg-emerald-50 text-emerald-950 border-emerald-300'
+                }`}
+                title="Imprimir sem fundos coloridos para economizar tinta"
+              >
+                {printBw ? 'Modo P&B: ATIVO' : 'Modo P&B'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSheetsPerPage((p) => (p === 1 ? 2 : 1))}
+                className={`px-3 py-1.5 text-xs font-black rounded-xl border cursor-pointer transition ${
+                  sheetsPerPage === 2
+                    ? 'bg-amber-300 text-slate-950 border-amber-400'
+                    : 'bg-white hover:bg-emerald-50 text-emerald-950 border-emerald-300'
+                }`}
+                title="Alternar entre 1 ou 2 propostas na folha A4"
+              >
+                {sheetsPerPage} por A4
+              </button>
+
+              {isSpeechSupported() && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    speakText(
+                      `${generatedTheme?.title || themeTitle}. ${
+                        generatedTheme?.contextText || customInstructions
+                      }`
+                    )
+                  }
+                  className="bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300 font-bold px-3 py-1.5 text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Volume2 className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Ouvir</span>
+                </button>
+              )}
+
+              <button
+                type="button"
                 onClick={handleSwapTheme}
                 disabled={isLoading}
                 className="bg-white hover:bg-emerald-50 text-emerald-950 font-bold px-3.5 py-1.5 text-xs uppercase tracking-wider rounded-xl border border-emerald-300 flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
                 title="Trocar por outra proposta similar gerada infinitamente"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-emerald-700 ${isLoading ? 'animate-spin' : ''}`} />
-                <span>Trocar Atividade</span>
+                <span>Trocar</span>
               </button>
 
               <button
@@ -522,14 +583,16 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
           </div>
 
           {/* Sheet Preview Container */}
-          <div className="bg-emerald-50/40 p-2 sm:p-4 border border-emerald-200 rounded-2xl shadow-inner overflow-y-auto max-h-[850px]">
+          <div className="bg-emerald-50/40 p-2 sm:p-4 border border-emerald-200 rounded-2xl shadow-inner overflow-y-auto max-h-[850px] space-y-4">
             
             {/* The Actual Printable A4 Sheet */}
             <div
               id="theme-printable-a4-sheet"
-              className={`p-6 sm:p-8 bg-white border-2 border-slate-900 space-y-4 text-slate-900 max-w-2xl mx-auto rounded-2xl shadow-md print:max-w-none print:border-none print:shadow-none print:p-0 print:w-full print:rounded-none font-sans ${
+              data-print-bw={printBw ? 'true' : 'false'}
+              data-print-font-case={fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'mixed'}
+              className={`p-6 sm:p-8 bg-white border-2 border-slate-900 space-y-4 text-slate-900 max-w-2xl mx-auto rounded-2xl shadow-md print:max-w-none print:border-none print:shadow-none print:p-0 print:w-full print:rounded-none font-reading ${
                 fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
-              }`}
+              } ${printBw ? 'print-bw-economic' : ''}`}
             >
               {/* Cabeçalho White Label da Escola */}
               <SchoolPrintHeader
@@ -612,16 +675,25 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 </div>
               </div>
 
-              {/* Guia de Rascunho Rápido / Planejamento do Autor */}
-              <div className="border border-emerald-300 p-2.5 bg-emerald-50/60 text-xs space-y-1 rounded-xl">
+              {/* Faixa padronizada: Ano · Eixo · BNCC · Nível · Tempo */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 text-[11px] font-bold text-slate-800">
+                <span>Ano: {selectedGrade} · Eixo: Produção Textual ({generatedTheme?.genre || genre})</span>
+                <span>Nível: {selectedGrade} · Tempo: ~20 min</span>
+              </div>
+
+              {/* Guia de Rascunho Rápido + Exemplo respondido */}
+              <div className="border border-emerald-300 p-2.5 bg-emerald-50/60 text-xs space-y-1.5 rounded-xl">
                 <span className="text-[10px] font-black uppercase tracking-wider text-emerald-950 font-mono block">
-                  Guia do Autor (Planeje seu texto antes de começar):
+                  Guia do Autor &amp; Exemplo de Início:
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-800">
-                  <div>• <strong>Título:</strong> Crie um título criativo</div>
-                  <div>• <strong>Começo:</strong> Apresente a cena</div>
-                  <div>• <strong>Fim:</strong> Dê um bom desfecho</div>
+                  <div>• <strong>Título:</strong> Dê um nome curto</div>
+                  <div>• <strong>Começo:</strong> Apresente quem e onde</div>
+                  <div>• <strong>Fim:</strong> Conte como resolveu</div>
                 </div>
+                <p className="text-[11px] bg-white border border-emerald-200 rounded-lg px-2.5 py-1 text-slate-800">
+                  <strong>Exemplo de 1ª frase:</strong> &quot;Naquela manhã na escola, algo inesperado aconteceu...&quot;
+                </p>
               </div>
 
               {/* Line Title for Student Text */}
@@ -634,14 +706,22 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 </div>
               </div>
 
-              {/* Lined Paper for Handwritten Student Text */}
-              <div className="space-y-2 pt-1">
-                {Array.from({ length: generatedTheme?.lineCount || lineCount }).map((_, i) => (
+              {/* Lined Paper for Handwritten Student Text (espaçamento confortável para criança) */}
+              <div className="space-y-2.5 pt-1">
+                {Array.from({
+                  length: sheetsPerPage === 2
+                    ? Math.min(10, generatedTheme?.lineCount || lineCount)
+                    : generatedTheme?.lineCount || lineCount
+                }).map((_, i) => (
                   <div key={i} className="flex items-baseline gap-2">
                     <span className="text-[10px] font-mono text-slate-400 font-bold w-5 text-right shrink-0">
                       {(i + 1).toString().padStart(2, '0')}.
                     </span>
-                    <div className="flex-1 border-b border-slate-300 h-5"></div>
+                    <div
+                      className={`flex-1 border-b border-slate-400 ${
+                        selectedGrade === '1º ano' || selectedGrade === '2º ano' ? 'h-7' : 'h-6'
+                      }`}
+                    ></div>
                   </div>
                 ))}
               </div>
@@ -693,6 +773,36 @@ export const TextThemeGeneratorView: React.FC<TextThemeGeneratorViewProps> = ({
                 rightText="Produção Textual • Escreva+"
               />
 
+              {sheetsPerPage === 2 && (
+                <div className="pt-4 mt-4 border-t-2 border-dashed border-slate-400 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-black text-slate-900">
+                    <span>2ª VIA (MESMA FOLHA A4) • {generatedTheme?.title || themeTitle}</span>
+                    <span>Aluno(a): _______________________</span>
+                  </div>
+                  <p className="text-[11px] text-slate-700 font-semibold">
+                    {generatedTheme?.contextText || customInstructions}
+                  </p>
+                  <div className="space-y-2 pt-1">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <div key={i} className="flex items-baseline gap-2">
+                        <span className="text-[10px] font-mono text-slate-400 w-5 text-right">{i + 1}.</span>
+                        <div className="flex-1 border-b border-slate-400 h-5" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            </div>
+
+            <div className="no-print">
+              <QuickFeedbackWidget
+                contextType="sheet"
+                contextId={`theme_${genre}`}
+                contextTitle={generatedTheme?.title || themeTitle}
+                onSaveFeedback={onSaveFeedback}
+                compact
+              />
             </div>
 
           </div>

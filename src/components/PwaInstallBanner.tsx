@@ -54,15 +54,15 @@ export const PwaInstallBanner: React.FC = () => {
 
   return (
     <>
-      {/* PWA Download Button if available */}
       {!isInstalled && (
         <button
+          type="button"
           onClick={handleInstallClick}
-          className="hidden sm:flex bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-[11px] px-2.5 py-1 rounded-xl items-center gap-1 shadow-2xs transition cursor-pointer border border-emerald-300"
+          className="inline-flex bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-[11px] px-2.5 py-1 rounded-xl items-center gap-1 shadow-2xs transition cursor-pointer border border-emerald-300 shrink-0"
           title="Instalar aplicativo no computador ou celular para acesso rápido"
         >
-          <Download className="w-3 h-3 text-emerald-700" />
-          <span className="tracking-tight">Instalar App</span>
+          <Download className="w-3 h-3 text-emerald-700 shrink-0" />
+          <span className="tracking-tight whitespace-nowrap">Instalar App</span>
         </button>
       )}
 

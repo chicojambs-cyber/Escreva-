@@ -83,7 +83,7 @@ const INITIAL_CAROUSEL_SLIDES: SlideItem[] = [
       {
         icon: '☕',
         title: 'Planos a Partir de R$ 29,90/mês',
-        desc: 'R$ 29,90/mês, R$ 150/semestre ou R$ 250 anual (apenas R$ 20,83/mês no anual)!'
+        desc: 'R$ 29,90 por mês ou R$ 250 por ano (apenas R$ 20,83/mês no anual)!'
       }
     ],
     highlight: 'Tecnologia 100% Offline-First desenvolvida por e para educadores brasileiros.',
@@ -248,17 +248,12 @@ const INITIAL_CAROUSEL_SLIDES: SlideItem[] = [
     points: [
       {
         icon: '🗓️',
-        title: 'Plano Mensal (R$ 29,90 / Mês)',
+        title: 'Assinar mensal — R$ 29,90/mês',
         desc: 'Flexibilidade mês a mês para sua rotina, sem contratos de fidelidade.'
       },
       {
-        icon: '⭐',
-        title: 'Plano Semestral (R$ 150 / Semestre)',
-        desc: 'Equivale a R$ 25,00/mês — tranquilidade para o semestre letivo todo.'
-      },
-      {
         icon: '🔥',
-        title: 'Plano Anual (R$ 250 / Ano)',
+        title: 'Assinar anual — R$ 250/ano',
         desc: 'Maior economia! Apenas R$ 20,83/mês para acompanhar seus alunos o ano inteiro.'
       },
       {
@@ -267,7 +262,7 @@ const INITIAL_CAROUSEL_SLIDES: SlideItem[] = [
         desc: 'Diagnósticos e exportações de folhas A4 (PDF e Word) 100% ilimitados.'
       }
     ],
-    highlight: 'R$ 29,90/mês, R$ 150/semestre ou R$ 250 anual para transformar sua rotina pedagógica!',
+    highlight: 'R$ 29,90 por mês ou R$ 250 por ano para transformar sua rotina pedagógica!',
     footerText: 'Como acessar agora? 👉',
     accentColor: 'emerald'
   },
@@ -285,7 +280,7 @@ const INITIAL_CAROUSEL_SLIDES: SlideItem[] = [
       {
         icon: '💳',
         title: 'Planos Acessíveis',
-        desc: 'R$ 29,90/mês • R$ 150/semestre • R$ 250 anual (apenas R$ 20,83/mês).'
+        desc: 'R$ 29,90 por mês ou R$ 250 por ano (apenas R$ 20,83/mês no anual).'
       },
       {
         icon: '📲',
@@ -295,7 +290,7 @@ const INITIAL_CAROUSEL_SLIDES: SlideItem[] = [
     ],
     cta: {
       primary: 'Acesse: escreva-mais.app',
-      secondary: 'R$ 29,90/mês • R$ 150/semestre • R$ 250/ano'
+      secondary: 'R$ 29,90 por mês ou R$ 250 por ano'
     },
     highlight: '📌 Salve este post e compartilhe com as professoras e coordenadoras da sua escola!',
     footerText: 'Escreva+ • Mais tempo para ensinar ↗️',
@@ -344,7 +339,7 @@ const GENERATOR_TEMPLATES: GeneratorTemplate[] = [
     ],
     highlight: 'Mais de 150 propostas práticas para recomposição imediata de aprendizagem!',
     footerText: 'Transforme sua sala 👉',
-    caption: `Destravar alunos na hipótese pré-silábica é um dos maiores desafios dos Anos Iniciais! 🎯\n\nQuando a criança ainda não percebe que a escrita representa os sons da fala, passar atividades padronizadas só gera frustração.\n\nCom o Escreva+, você tem diagnósticos em 2 minutos e folhas estruturadas para conduzir o estudante da hipótese pré-silábica até a alfabetização plena.\n\n💳 Planos a partir de R$ 29,90/mês, R$ 150/semestre ou R$ 250 anual!\n🔗 Link no perfil: escreva-mais.app`
+    caption: `Destravar alunos na hipótese pré-silábica é um dos maiores desafios dos Anos Iniciais! 🎯\n\nQuando a criança ainda não percebe que a escrita representa os sons da fala, passar atividades padronizadas só gera frustração.\n\nCom o Escreva+, você tem diagnósticos em 2 minutos e folhas estruturadas para conduzir o estudante da hipótese pré-silábica até a alfabetização plena.\n\n💳 Plano Professor: R$ 29,90 por mês ou R$ 250 por ano!\n🔗 Link no perfil: escreva-mais.app`
   },
   {
     key: 'fim_sobrecarga',
@@ -372,7 +367,7 @@ const GENERATOR_TEMPLATES: GeneratorTemplate[] = [
     ],
     highlight: 'Recupere seu tempo de descanso com uma plataforma feita para a realidade escolar!',
     footerText: 'Menos trabalho, mais resultado 👉',
-    caption: `Você sabia que a maioria das professoras gasta mais de 10 horas por semana apenas procurando e adaptando atividades? 😫\n\nO Escreva+ foi desenvolvido para acabar com essa sobrecarga. Folhas A4 completas, pautadas, com texto estímulo, guia do autor e BNCC em 1 clique.\n\n💳 Apenas R$ 29,90/mês, R$ 150/semestre ou R$ 250/ano.\n📲 Acesse agora no link da bio: escreva-mais.app`
+    caption: `Você sabia que a maioria das professoras gasta mais de 10 horas por semana apenas procurando e adaptando atividades? 😫\n\nO Escreva+ foi desenvolvido para acabar com essa sobrecarga. Folhas A4 completas, pautadas, com texto estímulo, guia do autor e BNCC em 1 clique.\n\n💳 Apenas R$ 29,90 por mês ou R$ 250 por ano.\n📲 Acesse agora no link da bio: escreva-mais.app`
   },
   {
     key: 'reuniao_pais',
@@ -400,7 +395,7 @@ const GENERATOR_TEMPLATES: GeneratorTemplate[] = [
     ],
     highlight: 'Segurança total para conselhos de classe, coordenação e reuniões pedagógicas!',
     footerText: 'Comprove os avanços 👉',
-    caption: `Reunião de pais não precisa ser um momento tenso ou de desgaste! 🤝\n\nQuando você apresenta dados visuais e relatórios de evolução (Ponto A ➔ Ponto B), a família compreende e valoriza todo o seu esforço em sala de aula.\n\nCom o Escreva+, você gera pareceres e históricos individuais em instantes.\n\n💳 Apenas R$ 29,90/mês, R$ 150/semestre ou R$ 250/ano!\n🔗 Link na bio: escreva-mais.app`
+    caption: `Reunião de pais não precisa ser um momento tenso ou de desgaste! 🤝\n\nQuando você apresenta dados visuais e relatórios de evolução (Ponto A ➔ Ponto B), a família compreende e valoriza todo o seu esforço em sala de aula.\n\nCom o Escreva+, você gera pareceres e históricos individuais em instantes.\n\n💳 Apenas R$ 29,90 por mês ou R$ 250 por ano!\n🔗 Link na bio: escreva-mais.app`
   },
   {
     key: 'redacao_bncc',
@@ -428,7 +423,7 @@ const GENERATOR_TEMPLATES: GeneratorTemplate[] = [
     ],
     highlight: 'Exportação em PDF e Word (.doc) 100% editável para qualquer adaptação!',
     footerText: 'Conheça o gerador 👉',
-    caption: `Quer que seus alunos escrevam textos com início, meio e fim, usando pontuação e parágrafos? 📝\n\nNossas folhas de produção textual A4 vêm com estrutura completa: cabeçalho BNCC, texto-estímulo motivador, espaço de rascunho e rubrica de autoavaliação.\n\n💳 Planos por R$ 29,90/mês, R$ 150/semestre ou R$ 250 anual!\n📲 Acesse: escreva-mais.app`
+    caption: `Quer que seus alunos escrevam textos com início, meio e fim, usando pontuação e parágrafos? 📝\n\nNossas folhas de produção textual A4 vêm com estrutura completa: cabeçalho BNCC, texto-estímulo motivador, espaço de rascunho e rubrica de autoavaliação.\n\n💳 Plano Professor por R$ 29,90 por mês ou R$ 250 por ano!\n📲 Acesse: escreva-mais.app`
   },
   {
     key: 'inclusao_especial',
@@ -456,35 +451,30 @@ const GENERATOR_TEMPLATES: GeneratorTemplate[] = [
     ],
     highlight: 'Inclusão pedagógica real sem sobrecarregar a rotina do educador!',
     footerText: 'Inclusão na prática 👉',
-    caption: `Na sua turma tem alunos em ritmos muito diferentes? 🧩\n\nO Escreva+ permite que toda a sala trabalhe o mesmo tema, enquanto cada estudante recebe a proposta calibrada para sua hipótese de escrita atual.\n\nEconomize tempo e garanta que nenhuma criança fique para trás!\n\n💳 R$ 29,90/mês, R$ 150/semestre ou R$ 250/ano!\n🔗 Link no perfil: escreva-mais.app`
+    caption: `Na sua turma tem alunos em ritmos muito diferentes? 🧩\n\nO Escreva+ permite que toda a sala trabalhe o mesmo tema, enquanto cada estudante recebe a proposta calibrada para sua hipótese de escrita atual.\n\nEconomize tempo e garanta que nenhuma criança fique para trás!\n\n💳 R$ 29,90 por mês ou R$ 250 por ano!\n🔗 Link no perfil: escreva-mais.app`
   },
   {
     key: 'oferta_cafe',
     name: '💰 Planos Acessíveis a Partir de R$ 29,90',
-    description: 'Foco comercial nos novos planos (R$ 29,90/mês, R$ 150/semestre e R$ 250/ano).',
+    description: 'Foco comercial no Plano Professor (R$ 29,90 por mês ou R$ 250 por ano).',
     badge: 'CONDIÇÃO EXCLUSIVA',
     title: 'Acesso completo com planos que cabem no bolso de qualquer educador!',
     subtitle: 'Por que pagar centenas de reais em apostilas engessadas quando você pode ter um gerador infinito com diagnósticos?',
     points: [
       {
         icon: '🗓️',
-        title: 'R$ 29,90 por Mês',
+        title: 'Assinar mensal — R$ 29,90/mês',
         desc: 'Flexibilidade mês a mês para usar quando precisar, sem fidelidade.'
       },
       {
-        icon: '⭐',
-        title: 'R$ 150 por Semestre',
-        desc: 'Equivale a R$ 25,00/mês para tranquilidade durante todo o semestre letivo.'
-      },
-      {
         icon: '🔥',
-        title: 'R$ 250 no Anual',
+        title: 'Assinar anual — R$ 250/ano',
         desc: 'Apenas R$ 20,83/mês — o ano letivo completo com mais de 30% de economia!'
       }
     ],
     highlight: 'Garantia de satisfação: Mais tempo para você e aprendizagem acelerada para seus alunos!',
     footerText: 'Garanta seu acesso 👉',
-    caption: `Quanto vale recuperar seus finais de semana e ver seus alunos evoluindo na escrita? ✨\n\nO Escreva+ conta com planos acessíveis:\n🗓️ Mensal: R$ 29,90/mês\n⭐ Semestral: R$ 150/semestre (R$ 25,00/mês)\n🔥 Anual: R$ 250/ano (apenas R$ 20,83/mês!)\n\n✅ Diagnóstico em 2 minutos\n✅ Folhas A4 infinitas com BNCC\n✅ 100% Offline-First\n\n👉 Acesse agora pelo link da bio: escreva-mais.app`
+    caption: `Quanto vale recuperar seus finais de semana e ver seus alunos evoluindo na escrita? ✨\n\nO Escreva+ conta com o Plano Professor em duas opções:\n🗓️ Mensal: R$ 29,90/mês\n🔥 Anual: R$ 250/ano (apenas R$ 20,83/mês!)\n\n✅ Diagnóstico em 2 minutos\n✅ Folhas A4 infinitas com BNCC\n✅ 100% Offline-First\n\n👉 Acesse agora pelo link da bio: escreva-mais.app`
   }
 ];
 
@@ -606,7 +596,7 @@ export const MarketingKitModal: React.FC<MarketingKitModalProps> = ({ isOpen, on
         `ESCREVA+ • KIT DE DIVULGAÇÃO PEDAGÓGICA (FORMATO 9:16)\n\n` +
         `Site: ${customizer.websiteOrHandle || 'escreva-mais.app'}\n` +
         `Contato/WhatsApp: ${customizer.contactWhatsapp || '(11) 98765-4321'}\n` +
-        `Planos: R$ 29,90/mês | R$ 150/semestre | R$ 250/ano\n\n` +
+        `Plano Professor: R$ 29,90/mês ou R$ 250/ano\n\n` +
         `===================================================\n\n` +
         slides.map((s, idx) => (
           `[POST ${idx + 1}: ${s.badge}]\n` +
@@ -777,7 +767,6 @@ O Escreva+ foi criado para devolver seus finais de semana e sua tranquilidade:
 
 💳 Escolha seu plano com acesso ilimitado:
 🗓️ Mensal: R$ 29,90/mês
-⭐ Semestral: R$ 150/semestre (R$ 25,00/mês)
 🔥 Anual: R$ 250/ano (apenas R$ 20,83/mês!)
 
 👉 Arraste para o lado para ver como funciona por dentro!
@@ -799,9 +788,8 @@ O que a plataforma faz por você:
 🔹 Emite relatórios pedagógicos visuais (Ponto A ➔ Ponto B) prontos para reuniões de pais.
 🔹 Funciona offline no celular ou computador.
 
-💳 *Planos acessíveis:* 
+💳 *Plano Professor:* 
 • Mensal: R$ 29,90/mês
-• Semestral: R$ 150/semestre (R$ 25,00/mês)
 • Anual: R$ 250/ano (apenas R$ 20,83/mês!)
 
 Vale muito a pena testar e economizar horas de trabalho toda semana:
@@ -822,7 +810,7 @@ Educadores dos Anos Iniciais enfrentam salas altamente heterogêneas, com alunos
 3. DIFERENCIAIS & PLANOS
 • 100% Offline-First: Funciona sem internet na sala de aula.
 • Impressão Econômica: Layouts em preto e branco otimizados para poupar tinta.
-• Planos Acessíveis: R$ 29,90 por mês, R$ 150 por semestre ou R$ 250 anual (apenas R$ 20,83/mês).
+• Plano Professor: R$ 29,90 por mês ou R$ 250 por ano (apenas R$ 20,83/mês).
 
 Acesso e Informações:
 ${customizer.contactName} • ${customizer.contactWhatsapp} • ${customizer.websiteOrHandle || 'escreva-mais.app'}`;
@@ -1056,7 +1044,7 @@ ${customizer.contactName} • ${customizer.contactWhatsapp} • ${customizer.web
 
                   {/* Footer */}
                   <div className="relative z-10 pt-2 border-t border-emerald-200/80 flex items-center justify-between text-[9px] sm:text-[10px] text-emerald-800 font-bold">
-                    <span>{customizer.schoolName || 'R$ 29,90/mês • R$ 150/sem • R$ 250/ano'}</span>
+                    <span>{customizer.schoolName || 'R$ 29,90/mês ou R$ 250/ano'}</span>
                     <span className="flex items-center gap-1 font-mono uppercase bg-emerald-100 px-2 py-0.5 rounded-md">
                       {currentSlide.footerText}
                     </span>
@@ -1529,8 +1517,8 @@ ${customizer.contactName} • ${customizer.contactWhatsapp} • ${customizer.web
                       <p className="text-[11px] text-emerald-800">Códigos e competências de Língua Portuguesa mapeados em cada folha.</p>
                     </div>
                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1">
-                      <strong className="text-emerald-950 font-bold block">Planos Flexíveis</strong>
-                      <p className="text-[11px] text-emerald-800">R$ 29,90/mês, R$ 150/semestre ou R$ 250 anual (apenas R$ 20,83/mês).</p>
+                      <strong className="text-emerald-950 font-bold block">Plano Professor</strong>
+                      <p className="text-[11px] text-emerald-800">R$ 29,90 por mês ou R$ 250 por ano (apenas R$ 20,83/mês no anual).</p>
                     </div>
                   </div>
 

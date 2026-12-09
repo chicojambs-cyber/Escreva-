@@ -10,7 +10,7 @@ import {
   Sparkles,
   ShieldCheck
 } from 'lucide-react';
-import { HOTMART_CHECKOUT_URL } from './GlobalTrialGate';
+import { HOTMART_MONTHLY_URL, HOTMART_ANNUAL_URL } from './GlobalTrialGate';
 
 interface PricingPlansModalProps {
   onRequestPilot?: (plan: 'escola_piloto' | 'escola' | 'rede_secretaria') => void;
@@ -90,15 +90,24 @@ export const PricingPlansModal: React.FC<PricingPlansModalProps> = ({
             </ul>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 space-y-2">
             <a
-              href={HOTMART_CHECKOUT_URL}
+              href={HOTMART_MONTHLY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-2 shadow-xs"
+              className="w-full py-2.5 px-4 bg-white hover:bg-emerald-50 text-emerald-950 border-2 border-emerald-600 font-black text-xs tracking-wide rounded-xl transition flex items-center justify-center gap-2 shadow-2xs"
             >
-              <span>Assinar na Hotmart</span>
-              <ExternalLink className="w-4 h-4 text-emerald-100" />
+              <span>Assinar mensal — R$ 29,90/mês</span>
+              <ExternalLink className="w-4 h-4 text-emerald-700 shrink-0" />
+            </a>
+            <a
+              href={HOTMART_ANNUAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs tracking-wide rounded-xl transition flex items-center justify-center gap-2 shadow-xs"
+            >
+              <span>Assinar anual — R$ 250/ano</span>
+              <ExternalLink className="w-4 h-4 text-emerald-100 shrink-0" />
             </a>
           </div>
         </div>

@@ -15,6 +15,14 @@ import {
 } from 'lucide-react';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
 import { GamePrintFontCase, GamePrintFontSelector } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+  getGameScaleClasses,
+} from './GameUxChrome';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 import { SchoolBranding } from '../../types';
 import { SchoolPrintHeader } from '../SchoolPrintHeader';
 
@@ -89,17 +97,51 @@ interface ContinueStoryGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (scale: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: () => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const ContinueStoryGame: React.FC<ContinueStoryGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback,
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+  const scaleClasses = getGameScaleClasses(activeTextScale);
+
+  const [localPrintBw, setLocalPrintBw] = useState(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? (() => setLocalPrintBw((v) => !v));
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
 
   const [selectedPresetIndex, setSelectedPresetIndex] = useState<number>(0);
   const [customTitle, setCustomTitle] = useState<string>(EXTENDED_STORY_PRESETS[0].title);
@@ -138,15 +180,23 @@ export const ContinueStoryGame: React.FC<ContinueStoryGameProps> = ({
     setCustomGenre(EXTENDED_STORY_PRESETS[idx].genre);
   };
 
+  const handlePrevPreset = () => {
+    const prevIdx =
+      (selectedPresetIndex - 1 + EXTENDED_STORY_PRESETS.length) % EXTENDED_STORY_PRESETS.length;
+    handleSelectPreset(prevIdx);
+  };
+
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('story-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
     setIsExporting(true);
     try {
+      onMarkSheetPrinted?.();
       await exportToPDF('story-printable-sheet', `continue-a-historia-${customTitle}`, 'portrait');
     } finally {
       setIsExporting(false);
@@ -155,6 +205,19 @@ export const ContinueStoryGame: React.FC<ContinueStoryGameProps> = ({
 
   return (
     <div className="space-y-6">
+      <GameTopUxBar
+        gameTitle="Continue a História"
+        instructionText={`Leia o início da história "${customTitle}" em voz alta com a turma e construam juntos o meio e o final com pontuação e criatividade.`}
+        textScale={activeTextScale}
+        onChangeTextScale={handleTextScaleChange}
+        printBw={activePrintBw}
+        onTogglePrintBw={handleToggleBw}
+        onOpenWhiteboard={() => {
+          onMarkGamePlayed?.();
+          setIsWhiteboardOpen(true);
+        }}
+        onFinishRound={() => setIsEndSummaryOpen(true)}
+      />
       {/* CABEÇALHO */}
       <div className="bg-emerald-50/80 border border-emerald-200 p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -327,7 +390,8 @@ export const ContinueStoryGame: React.FC<ContinueStoryGameProps> = ({
           id="story-printable-sheet"
           data-printable="true"
           data-print-font-case={activePrintFontCase}
-          className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs max-w-2xl mx-auto space-y-3 sm:space-y-3.5 border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'}`}
+          data-print-bw={activePrintBw ? 'true' : 'false'}
+          className={`bg-white font-reading p-4 sm:p-5 rounded-2xl shadow-xs max-w-2xl mx-auto space-y-3 sm:space-y-3.5 border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'} ${activePrintBw ? 'print-bw-economic' : ''}`}
         >
           
           {schoolBranding?.name && (
@@ -385,11 +449,11 @@ export const ContinueStoryGame: React.FC<ContinueStoryGameProps> = ({
 
           {/* TÍTULO E PARÁGRAFO INICIAL PROVOCATIVO */}
           <div className="border-2 border-dashed border-emerald-300 rounded-xl p-3 bg-emerald-50/20 space-y-1.5">
-            <h2 className={`text-center font-black text-sm sm:text-base text-slate-900 tracking-wide ${isUppercase ? 'uppercase' : ''}`}>
+            <h2 className={`text-center font-black text-slate-900 tracking-wide ${scaleClasses.prompt} ${isUppercase ? 'uppercase' : ''}`}>
               {customTitle}
             </h2>
-            <p className="text-xs sm:text-[13px] text-slate-800 leading-relaxed indent-6 font-serif italic text-justify">
-              "{customParagraph}"
+            <p className={`text-slate-900 leading-relaxed indent-6 font-reading text-justify ${scaleClasses.body}`}>
+              &quot;{customParagraph}&quot;
             </p>
           </div>
 
@@ -431,6 +495,40 @@ export const ContinueStoryGame: React.FC<ContinueStoryGameProps> = ({
           </div>
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle={`Continue a História · ${customTitle}`}
+        mainDisplay={customParagraph}
+        subDisplay={customTips.length > 0 ? `Perguntas guia: ${customTips.join(' · ')}` : undefined}
+        badgeText={customGenre}
+        fontCase={activePrintFontCase}
+        nextLabel="Próximo Tema"
+        onNext={handleGenerateNewTheme}
+        onPrev={handlePrevPreset}
+        canPrev={true}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="continue_story"
+        gameTitle={`Continue a História — ${customTitle}`}
+        starsEarned={3}
+        skillWorked="Coesão narrativa, sequência de acontecimentos (início, meio e fim) e uso de conectivos (EF12LP05)."
+        homeSheetTitle="A Ponte dos Conectivos (Ficha Impressa)"
+        onRepeat={() => {
+          handleGenerateNewTheme();
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

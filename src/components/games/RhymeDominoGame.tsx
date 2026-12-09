@@ -16,8 +16,16 @@ import {
 import confetti from 'canvas-confetti';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
 import { GamePrintFontCase, GamePrintFontSelector, formatTokenCase } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+  getGameScaleClasses
+} from './GameUxChrome';
 import { SchoolBranding } from '../../types';
 import { SchoolPrintHeader } from '../SchoolPrintHeader';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 
 type DominoDifficulty = 'facil' | 'medio' | 'avancado';
 type DominoTheme = 'todos' | 'animais' | 'escola_casa' | 'natureza_comidas';
@@ -324,17 +332,51 @@ interface RhymeDominoGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (value: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: (value: boolean) => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const RhymeDominoGame: React.FC<RhymeDominoGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+  const scaleClasses = getGameScaleClasses(activeTextScale);
+
+  const [localPrintBw, setLocalPrintBw] = useState<boolean>(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? setLocalPrintBw;
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
 
   // Configurações pedagógicas
   const [difficulty, setDifficulty] = useState<DominoDifficulty>('facil');
@@ -414,6 +456,7 @@ export const RhymeDominoGame: React.FC<RhymeDominoGameProps> = ({
   };
 
   const applyTilePlacement = (tile: DominoTile, side: 'left' | 'right', flipped: boolean) => {
+    onMarkGamePlayed?.();
     const placed: PlacedDominoTile = { ...tile, flipped };
     const nextChain = side === 'left' ? [placed, ...chain] : [...chain, placed];
     const nextTray = tray.filter((t) => t.id !== tile.id);
@@ -503,10 +546,12 @@ export const RhymeDominoGame: React.FC<RhymeDominoGameProps> = ({
   };
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('domino-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
+    onMarkSheetPrinted?.();
     setIsExporting(true);
     try {
       await exportToPDF('domino-printable-sheet', `domino-das-rimas-${difficulty}`, 'portrait');
@@ -654,6 +699,20 @@ export const RhymeDominoGame: React.FC<RhymeDominoGameProps> = ({
           </div>
         </div>
       </div>
+
+      <GameTopUxBar
+        gameTitle="Dominó das Rimas (Encaixe Sonoro)"
+        instructionText={`Conecte as peças juntando palavras com a mesma rima final nas duas pontas da mesa.`}
+        textScale={activeTextScale}
+        onChangeTextScale={handleTextScaleChange}
+        printBw={activePrintBw}
+        onTogglePrintBw={() => handleToggleBw(!activePrintBw)}
+        onOpenWhiteboard={() => {
+          onMarkGamePlayed?.();
+          setIsWhiteboardOpen(true);
+        }}
+        onFinishRound={() => setIsEndSummaryOpen(true)}
+      />
 
       {/* ÁREA PRINCIPAL: MESA INTERATIVA + FOLHA A4 */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -895,9 +954,10 @@ export const RhymeDominoGame: React.FC<RhymeDominoGameProps> = ({
               id="domino-printable-sheet"
               data-printable="true"
               data-print-font-case={activePrintFontCase}
-              className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs space-y-3.5 border border-slate-200 max-w-2xl mx-auto ${
+              data-print-bw={activePrintBw ? 'true' : 'false'}
+              className={`bg-white font-reading p-4 sm:p-5 rounded-2xl shadow-xs space-y-3.5 border border-slate-200 max-w-2xl mx-auto ${
                 isUppercase ? 'uppercase' : 'normal-case'
-              }`}
+              } ${activePrintBw ? 'print-bw-economic' : ''}`}
             >
               {schoolBranding?.name && (
                 <SchoolPrintHeader
@@ -1036,6 +1096,54 @@ export const RhymeDominoGame: React.FC<RhymeDominoGameProps> = ({
           </div>
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle="Dominó das Rimas (Encaixe Sonoro)"
+        mainDisplay={
+          leftEnd && rightEnd
+            ? `${leftEnd.word}  ↔  ${rightEnd.word}`
+            : 'INICIAR DOMINÓ'
+        }
+        subDisplay={
+          feedback?.message ||
+          `Pontas abertas: "${leftEnd?.word || ''}" (${leftEnd?.label || ''}) e "${rightEnd?.word || ''}" (${rightEnd?.label || ''})`
+        }
+        badgeText={`Mesa: ${chain.length}/${deck.length} peças · Restam ${tray.length}`}
+        extraItems={tray.slice(0, 8).map((t) => `${t.leftWord} | ${t.rightWord}`)}
+        fontCase={activePrintFontCase}
+        nextLabel={tray.length > 0 ? 'Mostrar Dica' : 'Nova Partida'}
+        onNext={() => {
+          if (tray.length > 0) {
+            handleShowHint();
+          } else {
+            startNewGame();
+          }
+        }}
+        onPrev={() => startNewGame()}
+        canPrev={chain.length > 1}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="rhyme_domino"
+        gameTitle="Dominó das Rimas (Encaixe Sonoro)"
+        starsEarned={isCompleted ? 3 : chain.length >= 4 ? 2 : 1}
+        skillWorked="Consciência fonológica, identificação de rimas e comparação de terminações sonoras (EF01LP07 / EF12LP19)."
+        homeSheetTitle="Consciência de Rimas e Sons Finais (Ficha Impressa)"
+        onRepeat={() => {
+          startNewGame();
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

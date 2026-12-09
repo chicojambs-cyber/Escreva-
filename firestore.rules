@@ -182,6 +182,46 @@ service cloud.firestore {
         && data.createdAt is string && data.createdAt.size() <= 64;
     }
 
+    function isValidDraft(data) {
+      return data is map
+        && data.keys().hasOnly([
+          'mode',
+          'name',
+          'grade',
+          'targetClassId',
+          'notes',
+          'writingSample',
+          'selectedPsychogenesisId',
+          'selectedTargetPsychogenesisId',
+          'raioXAnswers',
+          'manualAxisLevels',
+          'updatedAt'
+        ])
+        && (!('mode' in data) || (data.mode is string && data.mode.size() <= 40))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 200))
+        && (!('grade' in data) || (data.grade is string && data.grade.size() <= 40))
+        && (!('targetClassId' in data) || (data.targetClassId is string && data.targetClassId.size() <= 160))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && (!('writingSample' in data) || (data.writingSample is string && data.writingSample.size() <= 2000))
+        && (!('selectedPsychogenesisId' in data) || (data.selectedPsychogenesisId is string && data.selectedPsychogenesisId.size() <= 100))
+        && (!('selectedTargetPsychogenesisId' in data) || (data.selectedTargetPsychogenesisId is string && data.selectedTargetPsychogenesisId.size() <= 100))
+        && (!('raioXAnswers' in data) || data.raioXAnswers is map)
+        && (!('manualAxisLevels' in data) || data.manualAxisLevels is map)
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidFeedback(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'contextType', 'contextId', 'contextTitle', 'rating', 'createdAt'])
+        && data.keys().hasOnly(['id', 'contextType', 'contextId', 'contextTitle', 'rating', 'createdAt'])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.contextType in ['game', 'sheet', 'lesson']
+        && data.contextId is string && data.contextId.size() > 0 && data.contextId.size() <= 160
+        && data.contextTitle is string && data.contextTitle.size() > 0 && data.contextTitle.size() <= 300
+        && data.rating in ['worked', 'partial', 'hard']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
     // User-isolated collections + Admin listing
     match /users/{userId} {
       allow get: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
@@ -211,6 +251,20 @@ service cloud.firestore {
         allow list: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
         allow create, update: if isValidUserId(userId) && isValidDocId(activityId) && (isOwner(userId) || isAdmin()) && isValidCustomActivity(incoming());
         allow delete: if isValidUserId(userId) && isValidDocId(activityId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /drafts/{draftId} {
+        allow get: if isValidUserId(userId) && isValidDocId(draftId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
+        allow create, update: if isValidUserId(userId) && isValidDocId(draftId) && (isOwner(userId) || isAdmin()) && isValidDraft(incoming());
+        allow delete: if isValidUserId(userId) && isValidDocId(draftId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /feedback/{feedbackId} {
+        allow get: if isValidUserId(userId) && isValidDocId(feedbackId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUserId(userId) && (isOwner(userId) || isAdmin());
+        allow create, update: if isValidUserId(userId) && isValidDocId(feedbackId) && (isOwner(userId) || isAdmin()) && isValidFeedback(incoming());
+        allow delete: if isValidUserId(userId) && isValidDocId(feedbackId) && (isOwner(userId) || isAdmin());
       }
     }
 

@@ -108,6 +108,8 @@ export interface Student {
   writingHypothesis?: string;
   targetWritingHypothesis?: string;
   psychogenesisSubHypothesis?: string;
+  writingSample?: string;
+  isDemo?: boolean;
 }
 
 export interface SchoolBranding {
@@ -150,6 +152,7 @@ export interface ClassRoom {
   lgpdConsentAt?: string;
   lgpdConsentConfirmedBy?: string;
   lgpdDpoContact?: string;
+  isDemo?: boolean;
 }
 
 export interface PricingPlan {

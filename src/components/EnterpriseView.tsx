@@ -18,7 +18,7 @@ import {
   ArrowRight,
   Target
 } from 'lucide-react';
-import { printElement, exportToPDF } from '../utils/exportUtils';
+import { printElement, exportToPDF, exportToDoc } from '../utils/exportUtils';
 import { ClassRoom, PilotRequest, SchoolBranding } from '../types';
 import { COMPETENCE_AXES } from '../data/initialData';
 import { PricingPlansModal } from './PricingPlansModal';
@@ -648,10 +648,46 @@ export const EnterpriseView: React.FC<EnterpriseViewProps> = ({
                   Visão agregada por nível psicogenético de Ferreiro e cobertura das habilidades BNCC.
                 </p>
               </div>
-              <span className="text-xs font-black text-emerald-900 bg-emerald-100 px-3.5 py-1.5 rounded-xl border border-emerald-200">
-                {effectiveStudentsCount} {effectiveStudentsCount === 1 ? 'Aluno Mapeado' : 'Alunos Mapeados'} •{' '}
-                {classes.length} {classes.length === 1 ? 'Turma' : 'Turmas'}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black text-emerald-900 bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-200">
+                  {effectiveStudentsCount} {effectiveStudentsCount === 1 ? 'Aluno Mapeado' : 'Alunos Mapeados'} •{' '}
+                  {classes.length} {classes.length === 1 ? 'Turma' : 'Turmas'}
+                </span>
+                {effectiveStudentsCount > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => printElement('coord-report-a4-sheet', 'portrait')}
+                      className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300 text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>Imprimir</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportToPDF('coord-report-a4-sheet', 'relatorio-coordenacao-escreva-mais')}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>.PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        exportToDoc(
+                          'coord-report-a4-sheet',
+                          'Relatório da Coordenação - Escreva+',
+                          'relatorio-coordenacao-escreva-mais'
+                        )
+                      }
+                      className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300 text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>.DOC</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             {effectiveStudentsCount === 0 ? (
@@ -672,7 +708,28 @@ export const EnterpriseView: React.FC<EnterpriseViewProps> = ({
                 </button>
               </div>
             ) : (
-              <>
+              <div id="coord-report-a4-sheet" className="space-y-5 bg-white">
+                {bnccAxisReport[0] && (
+                  <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 block">
+                        Eixo que precisa de reforço na semana
+                      </span>
+                      <p className="text-sm font-black text-slate-900 mt-0.5">
+                        {bnccAxisReport[0].name} — {bnccAxisReport[0].pct}% de domínio ({bnccAxisReport[0].lowCount}{' '}
+                        {bnccAxisReport[0].lowCount === 1 ? 'aluno em apoio' : 'alunos em apoio'})
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab('library')}
+                      className="no-print px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-xl cursor-pointer shrink-0"
+                    >
+                      Ver fichas do eixo
+                    </button>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200">
                     <span className="text-xs font-bold text-emerald-800">Pré-Silábicos</span>
@@ -749,7 +806,7 @@ export const EnterpriseView: React.FC<EnterpriseViewProps> = ({
                     ))}
                   </div>
                 </div>
-              </>
+              </div>
             )}
           </div>
         </div>

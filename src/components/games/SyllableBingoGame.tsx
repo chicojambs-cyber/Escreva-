@@ -14,6 +14,14 @@ import {
 } from 'lucide-react';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
 import { GamePrintFontCase, GamePrintFontSelector, formatTokenCase } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+  getGameScaleClasses,
+} from './GameUxChrome';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 import { SchoolBranding } from '../../types';
 import confetti from 'canvas-confetti';
 
@@ -64,17 +72,51 @@ interface SyllableBingoGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (scale: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: () => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback,
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+  const scaleClasses = getGameScaleClasses(activeTextScale);
+
+  const [localPrintBw, setLocalPrintBw] = useState(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? (() => setLocalPrintBw((v) => !v));
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
 
   const [syllableType, setSyllableType] = useState<'simple' | 'complex' | 'mixed'>('simple');
   const [cardCount, setCardCount] = useState<number>(4);
@@ -128,7 +170,8 @@ export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
   };
 
   const drawSyllable = () => {
-    if (availableSyllables.length === 0) return;
+    if (availableSyllables.length === 0 || isDrawing) return;
+    onMarkGamePlayed?.();
     setIsDrawing(true);
 
     let counter = 0;
@@ -136,7 +179,7 @@ export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
       const randomIdx = Math.floor(Math.random() * availableSyllables.length);
       setCurrentDrawn(availableSyllables[randomIdx]);
       counter++;
-      if (counter > 12) {
+      if (counter > 10) {
         clearInterval(interval);
         const finalIdx = Math.floor(Math.random() * availableSyllables.length);
         const chosen = availableSyllables[finalIdx];
@@ -165,18 +208,25 @@ export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
           confetti({ particleCount: 30, spread: 60, origin: { y: 0.7 } });
         }
       }
-    }, 70);
+    }, 65);
+  };
+
+  const stepBackDrawn = () => {
+    if (drawnSyllables.length <= 1) return;
+    setCurrentDrawn(drawnSyllables[1]);
   };
 
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('bingo-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
     setIsExporting(true);
     try {
+      onMarkSheetPrinted?.();
       await exportToPDF('bingo-printable-sheet', 'bingo-silabico-25-escreva-mais', 'portrait');
     } finally {
       setIsExporting(false);
@@ -185,6 +235,19 @@ export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
 
   return (
     <div className="space-y-6">
+      <GameTopUxBar
+        gameTitle="Bingo Silábico Coletivo"
+        instructionText="Cada estudante marca a sílaba sorteada na cartela e escreve uma palavra válida abaixo dela. Quem completar com todas as palavras escritas vence!"
+        textScale={activeTextScale}
+        onChangeTextScale={handleTextScaleChange}
+        printBw={activePrintBw}
+        onTogglePrintBw={handleToggleBw}
+        onOpenWhiteboard={() => {
+          onMarkGamePlayed?.();
+          setIsWhiteboardOpen(true);
+        }}
+        onFinishRound={() => setIsEndSummaryOpen(true)}
+      />
       {/* CABEÇALHO DO JOGO */}
       <div className="bg-emerald-50/80 border border-emerald-200 p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -262,15 +325,15 @@ export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
             </span>
             <div className="min-h-[90px] flex items-center justify-center">
               {currentDrawn ? (
-                <span className={`text-6xl font-black text-emerald-950 font-mono tracking-wider transition-transform duration-200 ${
+                <span className={`font-reading font-black text-emerald-950 tracking-wider transition-transform duration-200 ${scaleClasses.token} ${
                   isDrawing ? 'scale-110 blur-[1px]' : 'scale-100 animate-in zoom-in-50'
                 }`}>
-                  {currentDrawn}
+                  {formatTokenCase(currentDrawn, activePrintFontCase)}
                 </span>
               ) : (
-                <div className="text-slate-400 font-bold text-sm flex flex-col items-center gap-1">
-                  <Shuffle className="w-7 h-7 text-emerald-400 stroke-[1.5]" />
-                  <span>Clique no botão "Sortear Sílaba"</span>
+                <div className="text-slate-600 font-bold text-sm flex flex-col items-center gap-1">
+                  <Shuffle className="w-7 h-7 text-emerald-600 stroke-[1.5]" />
+                  <span>Clique no botão &quot;Sortear Sílaba&quot;</span>
                 </div>
               )}
             </div>
@@ -376,7 +439,8 @@ export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
               id="bingo-printable-sheet"
               data-printable="true"
               data-print-font-case={activePrintFontCase}
-              className={`bg-white p-3 sm:p-4 rounded-xl shadow-xs space-y-3 max-w-2xl mx-auto ${isUppercase ? 'uppercase' : 'normal-case'}`}
+              data-print-bw={activePrintBw ? 'true' : 'false'}
+              className={`bg-white font-reading p-3 sm:p-4 rounded-xl shadow-xs space-y-3 max-w-2xl mx-auto ${isUppercase ? 'uppercase' : 'normal-case'} ${activePrintBw ? 'print-bw-economic' : ''}`}
             >
               {schoolBranding?.name && (
                 <div className="border-b pb-1.5 flex items-center justify-between text-[11px] font-black text-slate-900" style={{ borderColor: schoolBranding.primaryColor || '#047857' }}>
@@ -508,6 +572,45 @@ export const SyllableBingoGame: React.FC<SyllableBingoGameProps> = ({
           </div>
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle="Bingo Silábico Coletivo"
+        mainDisplay={currentDrawn || 'PRONTO?'}
+        subDisplay={
+          currentDrawn
+            ? 'Encontre a sílaba na cartela e escreva uma palavra começando ou usando essa sílaba!'
+            : 'Clique em Sortear para iniciar a primeira sílaba da rodada.'
+        }
+        badgeText={`${drawnSyllables.length} sorteadas · ${availableSyllables.length} restantes`}
+        extraItems={drawnSyllables}
+        fontCase={activePrintFontCase}
+        nextLabel={isDrawing ? 'Sorteando...' : 'Sortear Sílaba'}
+        onNext={drawSyllable}
+        onPrev={stepBackDrawn}
+        canPrev={drawnSyllables.length > 1}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="bingo"
+        gameTitle="Bingo Silábico Coletivo"
+        starsEarned={drawnSyllables.length >= 6 ? 3 : drawnSyllables.length >= 3 ? 2 : 1}
+        skillWorked="Identificação silábica, correspondência som-letra e escrita autônoma de palavras (EF01LP07 / EF01LP08)."
+        homeSheetTitle="Caça-Sons e Valor Sonoro das Vogais (Ficha Impressa)"
+        onRepeat={() => {
+          resetDraw();
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

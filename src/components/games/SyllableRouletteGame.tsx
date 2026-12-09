@@ -15,7 +15,15 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
-import { GamePrintFontCase, GamePrintFontSelector } from './GamePrintFontSelector';
+import { GamePrintFontCase, GamePrintFontSelector, formatTokenCase } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+  getGameScaleClasses,
+} from './GameUxChrome';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 import { SchoolBranding } from '../../types';
 import { SchoolPrintHeader } from '../SchoolPrintHeader';
 import confetti from 'canvas-confetti';
@@ -29,17 +37,52 @@ interface SyllableRouletteGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (scale: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: () => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback,
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+  const scaleClasses = getGameScaleClasses(activeTextScale);
+
+  const [localPrintBw, setLocalPrintBw] = useState(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? (() => setLocalPrintBw((v) => !v));
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
+  const [spinHistory, setSpinHistory] = useState<string[][]>([]);
 
   // Configurações do Professor
   const [rouletteCount, setRouletteCount] = useState<number>(2); // 2, 3 ou 4 roletas
@@ -109,8 +152,9 @@ export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
 
   // Giro simultâneo das roletas com animação e parada sincronizada
   const handleSpinRoulettes = () => {
-    if (isSpinning || isTimerRunning) return;
-
+    if (isSpinning) return;
+    onMarkGamePlayed?.();
+    setIsTimerRunning(false);
     setIsSpinning(true);
     setHasSpunAtLeastOnce(true);
     setFormedWords([]);
@@ -141,22 +185,28 @@ export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
       setRouletteValues(newVals);
       tickCount++;
 
-      if (tickCount > 14) {
+      if (tickCount > 12) {
         clearInterval(interval);
-        
+
         const finalVals: string[] = [];
         for (let i = 0; i < rouletteCount; i++) {
           const pool = i === 0 ? SYLLABLES_POOL_1 : i === 1 ? SYLLABLES_POOL_2 : i === 2 ? SYLLABLES_POOL_3 : SYLLABLES_POOL_4;
           finalVals.push(pool[Math.floor(Math.random() * pool.length)]);
         }
         setRouletteValues(finalVals);
+        setSpinHistory((prev) => [...prev, finalVals]);
         setIsSpinning(false);
 
         // Inicia contagem regressiva para elaboração
         setTimerSecondsLeft(elaborationTimeSeconds);
         setIsTimerRunning(true);
       }
-    }, 70);
+    }, 65);
+  };
+
+  const handleStepBackSpin = () => {
+    if (spinHistory.length <= 1) return;
+    setRouletteValues(spinHistory[spinHistory.length - 2]);
   };
 
   const handleAddFormedWord = () => {
@@ -186,12 +236,14 @@ export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('roulette-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
     setIsExporting(true);
     try {
+      onMarkSheetPrinted?.();
       await exportToPDF('roulette-printable-sheet', `roleta-silabica-${totalRounds}-rodadas`, 'portrait');
     } finally {
       setIsExporting(false);
@@ -200,6 +252,19 @@ export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
 
   return (
     <div className="space-y-6">
+      <GameTopUxBar
+        gameTitle="Roleta Silábica Coletiva"
+        instructionText="Gire as roletas na lousa e peça para os alunos combinarem as sílabas sorteadas ou criarem palavras que usem esses pedacinhos!"
+        textScale={activeTextScale}
+        onChangeTextScale={handleTextScaleChange}
+        printBw={activePrintBw}
+        onTogglePrintBw={handleToggleBw}
+        onOpenWhiteboard={() => {
+          onMarkGamePlayed?.();
+          setIsWhiteboardOpen(true);
+        }}
+        onFinishRound={() => setIsEndSummaryOpen(true)}
+      />
       {/* CABEÇALHO */}
       <div className="bg-emerald-50/80 border border-emerald-200 p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -284,10 +349,10 @@ export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
                   <span className="text-[9px] font-black text-emerald-700 uppercase tracking-wider mb-0.5">
                     Roleta {idx + 1}
                   </span>
-                  <span className={`text-3xl sm:text-4xl font-black font-mono text-emerald-950 ${
+                  <span className={`font-reading font-black text-emerald-950 ${scaleClasses.token} ${
                     isSpinning ? 'blur-[1px]' : 'animate-in zoom-in-75'
                   }`}>
-                    {val}
+                    {formatTokenCase(val, activePrintFontCase)}
                   </span>
                 </div>
               ))}
@@ -458,7 +523,8 @@ export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
               id="roulette-printable-sheet" 
               data-printable="true"
               data-print-font-case={activePrintFontCase}
-              className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs space-y-2.5 sm:space-y-3 max-w-xl mx-auto border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'}`}
+              data-print-bw={activePrintBw ? 'true' : 'false'}
+              className={`bg-white font-reading p-4 sm:p-5 rounded-2xl shadow-xs space-y-2.5 sm:space-y-3 max-w-xl mx-auto border border-slate-200 ${isUppercase ? 'uppercase' : 'normal-case'} ${activePrintBw ? 'print-bw-economic' : ''}`}
             >
               {schoolBranding?.name && (
                 <SchoolPrintHeader
@@ -556,6 +622,42 @@ export const SyllableRouletteGame: React.FC<SyllableRouletteGameProps> = ({
           </div>
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle="Roleta Silábica Coletiva"
+        mainDisplay={rouletteValues.join('  ·  ')}
+        subDisplay="Formem palavras juntando as sílabas sorteadas ou usando cada uma delas!"
+        badgeText={isTimerRunning ? `Tempo: ${timerSecondsLeft}s` : `${rouletteCount} roletas ativas`}
+        extraItems={formedWords}
+        fontCase={activePrintFontCase}
+        nextLabel={isSpinning ? 'Girando...' : 'Girar Roletas'}
+        onNext={handleSpinRoulettes}
+        onPrev={handleStepBackSpin}
+        canPrev={spinHistory.length > 1}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="roulette"
+        gameTitle="Roleta Silábica Coletiva"
+        starsEarned={spinHistory.length >= 3 || hasSpunAtLeastOnce ? 3 : 2}
+        skillWorked="Síntese silábica, segmentação e ampliação de repertório de palavras (EF01LP06 / EF01LP08)."
+        homeSheetTitle="Completar Sílabas Omitidas (Ficha Impressa)"
+        onRepeat={() => {
+          setSpinHistory([]);
+          handleSpinRoulettes();
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

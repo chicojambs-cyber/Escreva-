@@ -71,7 +71,12 @@ import {
   Cloud,
   BarChart3,
   Lock,
-  MessageSquare
+  MessageSquare,
+  Star,
+  Settings,
+  Volume2,
+  CopyCheck,
+  CalendarCheck
 } from 'lucide-react';
 import { generateExerciseList } from './utils/proceduralGenerators';
 import {
@@ -91,12 +96,19 @@ import { TextThemeGeneratorView } from './components/TextThemeGeneratorView';
 import { LiteracyTrailView } from './components/LiteracyTrailView';
 import { LiteracyPrintModal } from './components/LiteracyPrintModal';
 import { PwaInstallBanner } from './components/PwaInstallBanner';
-import { StudentDiagnosticModal } from './components/StudentDiagnosticModal';
+import {
+  StudentDiagnosticModal,
+  DiagnosticDraftPayload,
+  DIAGNOSTIC_DRAFT_STORAGE_KEY,
+  inferAxisLevelsFromHypothesis
+} from './components/StudentDiagnosticModal';
+import { TodayLessonView, OnboardingProgress, RecommendedGameKey } from './components/TodayLessonView';
+import { QuickFeedbackWidget, FeedbackRating } from './components/QuickFeedbackWidget';
 import { MarketingKitModal } from './components/MarketingKitModal';
 import { DataSafetyBackupModal } from './components/DataSafetyBackupModal';
 import { AuthModal } from './components/AuthModal';
 import { LoginScreen } from './components/LoginScreen';
-import { InteractiveGamesView } from './components/games/InteractiveGamesView';
+import { InteractiveGamesView, GameKey } from './components/games/InteractiveGamesView';
 import { EnterpriseView } from './components/EnterpriseView';
 import { NewsView } from './components/NewsView';
 import { AdminLicenseModal } from './components/AdminLicenseModal';
@@ -114,15 +126,24 @@ import {
   PSYCHOGENESIS_SUB_HYPOTHESES, 
   getPsychogenesisSubHypothesisById, 
   calculateEvolutionInterval, 
-  generateGamifiedActivitiesForInterval 
+  generateGamifiedActivitiesForInterval,
+  getSimpleRaioXExplanation
 } from './data/psychogenesisData';
-import { COMPETENCE_AXES } from './data/initialData';
+import { COMPETENCE_AXES, INITIAL_ACTIVITIES } from './data/initialData';
 import {
+  DEMO_CLASS_ID,
+  DEMO_SCHOOL_CLASS,
+  DEMO_STUDENT,
+  DEMO_STUDENT_ID
+} from './data/demoClassPreset';
+import {
+  Activity,
   ClassRoom,
   CompetenceAxisId,
   GradeLevel,
   PilotRequest,
-  SchoolBranding
+  SchoolBranding,
+  Student
 } from './types';
 import { 
   subscribeToStudents, 
@@ -156,11 +177,15 @@ import {
   deleteSchoolCustomActivityFromFirestore,
   sendPilotRequest,
   migrateLocalDataToCloud,
+  saveDiagnosticDraftToFirestore,
+  deleteDiagnosticDraftFromFirestore,
+  saveQuickFeedbackToFirestore,
   UserLicense
 } from './lib/firebase';
 import { User as FirebaseUser } from 'firebase/auth';
 import { LiteracyActivity } from './data/literacyData';
 import { printElement, exportToPDF, exportToDoc } from './utils/exportUtils';
+import { isSpeechSupported, speakText } from './utils/speechUtils';
 
 // Icon Helper Component
 const Icon = ({ name, className = 'w-5 h-5' }: { name: string; className?: string }) => {
@@ -297,6 +322,8 @@ export interface StudentData {
   writingHypothesis?: string;
   targetWritingHypothesis?: string;
   psychogenesisSubHypothesis?: string;
+  writingSample?: string;
+  isDemo?: boolean;
 }
 
 // Initial Base Data
@@ -1017,12 +1044,48 @@ export default function App() {
     return () => clearInterval(timer);
   }, [trialStart]);
 
-  // Navegação de Abas
-  const [currentTab, setCurrentTab] = useState<'dashboard' | 'diagnostic' | 'trail' | 'alfabetizacao' | 'library' | 'themes' | 'games' | 'empresas' | 'noticias'>('dashboard');
+  // Navegação de Abas (Aula de Hoje como tela inicial)
+  const [currentTab, setCurrentTab] = useState<'today' | 'dashboard' | 'diagnostic' | 'trail' | 'alfabetizacao' | 'library' | 'themes' | 'games' | 'empresas' | 'noticias'>('today');
+  const [initialGameForView, setInitialGameForView] = useState<GameKey | undefined>(undefined);
+  const [showSettingsMenu, setShowSettingsMenu] = useState<boolean>(false);
   const [literacyPrintActivity, setLiteracyPrintActivity] = useState<LiteracyActivity | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<string>(() => {
     return students.length > 0 ? students[0].id : '';
   });
+
+  // Progresso dos 3 passos iniciais ("Comece por aqui")
+  const [onboardingSteps, setOnboardingSteps] = useState<OnboardingProgress>(() => {
+    try {
+      const saved = localStorage.getItem('escreva_plus_onboarding_v1');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return { mappedStudent: false, playedGame: false, printedSheet: false };
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('escreva_plus_onboarding_v1', JSON.stringify(onboardingSteps));
+    } catch {}
+  }, [onboardingSteps]);
+
+  const effectiveOnboarding: OnboardingProgress = useMemo(
+    () => ({
+      mappedStudent: onboardingSteps.mappedStudent || students.length > 0,
+      playedGame: onboardingSteps.playedGame,
+      printedSheet: onboardingSteps.printedSheet
+    }),
+    [onboardingSteps, students.length]
+  );
+
+  const markStudentMapped = () => {
+    setOnboardingSteps((prev) => (prev.mappedStudent ? prev : { ...prev, mappedStudent: true }));
+  };
+  const markGamePlayed = () => {
+    setOnboardingSteps((prev) => (prev.playedGame ? prev : { ...prev, playedGame: true }));
+  };
+  const markSheetPrinted = () => {
+    setOnboardingSteps((prev) => (prev.printedSheet ? prev : { ...prev, printedSheet: true }));
+  };
 
   useEffect(() => {
     if (students.length > 0) {
@@ -1036,11 +1099,52 @@ export default function App() {
     }
   }, [students, selectedStudentId]);
 
-  // Filtros do Banco de Atividades
+  // Filtros do Banco de Atividades + Favoritos e Recentes
   const [bankAxisFilter, setBankAxisFilter] = useState<string>('Todos');
+  const [bankGradeFilter, setBankGradeFilter] = useState<'Todos' | '1º-2º' | '3º-5º'>('Todos');
+  const [bankShowFavoritesOnly, setBankShowFavoritesOnly] = useState<boolean>(false);
   const [bankSearchQuery, setBankSearchQuery] = useState<string>('');
   const [bankOnlyUserCreated, setBankOnlyUserCreated] = useState<boolean>(false);
   const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
+
+  const [favoriteActivityIds, setFavoriteActivityIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('escreva_plus_fav_activities_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [recentActivityIds, setRecentActivityIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('escreva_plus_recent_activities_v1');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleFavoriteActivity = (actId: string) => {
+    setFavoriteActivityIds((prev) => {
+      const exists = prev.includes(actId);
+      const next = exists ? prev.filter((id) => id !== actId) : [actId, ...prev];
+      try {
+        localStorage.setItem('escreva_plus_fav_activities_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const recordRecentActivity = (actId: string) => {
+    setRecentActivityIds((prev) => {
+      const next = [actId, ...prev.filter((id) => id !== actId)].slice(0, 6);
+      try {
+        localStorage.setItem('escreva_plus_recent_activities_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // Modais de Controle
   const [showGeneratorModal, setShowGeneratorModal] = useState<boolean>(false);
@@ -1049,6 +1153,8 @@ export default function App() {
   const [showParentReportModal, setShowParentReportModal] = useState<boolean>(false);
   const [selectedPrintActivityId, setSelectedPrintActivityId] = useState<string>(BASE_ACTIVITIES[0].id);
   const [fontCase, setFontCase] = useState<'default' | 'uppercase' | 'lowercase'>('default');
+  const [printBw, setPrintBw] = useState<boolean>(false);
+  const [printPerPage, setPrintPerPage] = useState<1 | 2>(1);
   const [showIntruderAnswerKeyOnPrint, setShowIntruderAnswerKeyOnPrint] = useState<boolean>(false);
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
   const [pdfExportSuccess, setPdfExportSuccess] = useState<boolean>(false);
@@ -1060,6 +1166,8 @@ export default function App() {
   const [showMobileMenu, setShowMobileMenu] = useState<boolean>(false);
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
   const [diagnosticStep, setDiagnosticStep] = useState<1 | 2>(1);
+  const [diagnosticMode, setDiagnosticMode] = useState<'quick' | 'complete'>('quick');
+  const [inlineSavedLabel, setInlineSavedLabel] = useState<string | null>(null);
   const [diagnosticNameError, setDiagnosticNameError] = useState<string | null>(null);
   const [showDiagnosticModal, setShowDiagnosticModal] = useState<boolean>(false);
   const [showMarketingKitModal, setShowMarketingKitModal] = useState<boolean>(false);
@@ -1307,7 +1415,7 @@ export default function App() {
     ? { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true, totalMs: 0 }
     : trialTimeLeft;
 
-  // Form de Novo Aluno (Com Dupla Classificação: BNCC + Psicogênese Ponto A & Ponto B)
+  // Form de Novo Aluno (Com Dupla Classificação: BNCC + Psicogênese Ponto A & Ponto B + Amostra)
   const [newStudentForm, setNewStudentForm] = useState({
     name: '',
     grade: '3º Ano EF',
@@ -1315,8 +1423,44 @@ export default function App() {
     psychogenesisId: 'ps_unigrafica',
     customPointB: '',
     currentSyntax: 'Bloqueado (Palavras Soltas)',
-    currentCohesion: 'Bloqueado'
+    currentCohesion: 'Bloqueado',
+    writingSample: ''
   });
+
+  // Auto-salvamento contínuo do formulário inline de diagnóstico
+  useEffect(() => {
+    if (currentTab !== 'diagnostic') return;
+    const hasDraftData = Boolean(newStudentForm.name.trim() || newStudentForm.writingSample.trim());
+    if (!hasDraftData) return;
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const draftPayload: DiagnosticDraftPayload = {
+      mode: diagnosticMode === 'quick' ? 'Modo Rápido' : 'Raio-X',
+      name: newStudentForm.name,
+      grade: (newStudentForm.grade.toLowerCase().replace(' ef', '') as GradeLevel) || '3º ano',
+      targetClassId: activeClass?.id || '',
+      notes: '',
+      writingSample: newStudentForm.writingSample,
+      selectedPsychogenesisId: newStudentForm.psychogenesisId,
+      selectedTargetPsychogenesisId:
+        newStudentForm.customPointB || getPsychogenesisSubHypothesisById(newStudentForm.psychogenesisId).expectedPointBId,
+      raioXAnswers: {},
+      manualAxisLevels: inferAxisLevelsFromHypothesis(newStudentForm.psychogenesisId),
+      updatedAt: now.toISOString()
+    };
+
+    try {
+      localStorage.setItem(DIAGNOSTIC_DRAFT_STORAGE_KEY, JSON.stringify(draftPayload));
+      setInlineSavedLabel(timeStr);
+    } catch {}
+
+    if (!authUser?.uid) return;
+    const timer = setTimeout(() => {
+      saveDiagnosticDraftToFirestore(authUser.uid, draftPayload).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [currentTab, newStudentForm, diagnosticMode, activeClass?.id, authUser?.uid]);
 
   // Form do Gerador de Fichas
   const [genForm, setGenForm] = useState<{
@@ -1496,19 +1640,83 @@ export default function App() {
     };
   }, [currentTab, showGeneratorModal, showPrintModal, showParentReportModal, evaluationModal]);
 
+  // Carregar Turma de Exemplo em 1 Clique [DEMONSTRAÇÃO]
+  const handleLoadDemoClass = () => {
+    setClasses((prev) => {
+      if (prev.some((c) => c.id === DEMO_CLASS_ID)) return prev;
+      return [DEMO_SCHOOL_CLASS, ...prev];
+    });
+    setActiveClassId(DEMO_CLASS_ID);
+
+    const demoStudentData: StudentData = {
+      id: DEMO_STUDENT.id,
+      name: DEMO_STUDENT.name,
+      grade: '2º Ano EF',
+      classId: DEMO_STUDENT.classId,
+      targetLevel: 'Frases Completas e Coesão',
+      writingHypothesis: DEMO_STUDENT.writingHypothesis,
+      targetWritingHypothesis: DEMO_STUDENT.targetWritingHypothesis,
+      psychogenesisSubHypothesis: DEMO_STUDENT.psychogenesisSubHypothesis,
+      writingSample: DEMO_STUDENT.writingSample,
+      isDemo: true,
+      notes: DEMO_STUDENT.notes,
+      axisLevels: {
+        Letramento: 'Silábico-Alfabético',
+        Sintaxe: 'Frases Curtas Sem Pontuação',
+        Coesão: 'Conectivos Básicos (E, Mas)',
+        Estrutura: 'Em Desenvolvimento',
+        Pontuação: 'Básico',
+        Ortografia: 'Regra Direta',
+        Gênero: 'Bilhete e Legenda'
+      },
+      trail: [
+        { activityId: 'act-101', status: 'approved', score: 95 },
+        { activityId: 'act-102', status: 'active', score: null },
+        { activityId: 'act-103', status: 'locked', score: null }
+      ]
+    };
+
+    setStudents((prev) => {
+      if (prev.some((s) => s.id === DEMO_STUDENT_ID)) return prev;
+      return [demoStudentData, ...prev];
+    });
+    setSelectedStudentId(DEMO_STUDENT_ID);
+    markStudentMapped();
+    notify('Turma de exemplo [DEMONSTRAÇÃO] pronta para explorar!');
+  };
+
+  // Salvar Feedback Rápido ("Deu certo com a turma?")
+  const handleSaveQuickFeedback = (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => {
+    if (authUser?.uid) {
+      saveQuickFeedbackToFirestore(authUser.uid, {
+        id: `fb-${Date.now()}`,
+        ...entry
+      }).catch(() => {});
+    }
+  };
+
   // Abrir Visualizador A4 de Impressão
   const handleOpenPrintPreview = (actId: string) => {
     setSelectedPrintActivityId(actId);
+    recordRecentActivity(actId);
     setShowPrintModal(true);
   };
 
   // Executar Impressão Nativa (A4)
   const executeDirectPrint = () => {
+    markSheetPrinted();
     printElement('printable-a4-sheet');
   };
 
   // Exportar Ficha como PDF (.pdf)
   const executeExportPDF = async () => {
+    markSheetPrinted();
     const title = printActivity?.title || 'ficha-atividade';
     const filename = `ficha-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`;
     try {
@@ -1531,6 +1739,7 @@ export default function App() {
 
   // Exportar Ficha como Word (.doc)
   const executeExportDoc = () => {
+    markSheetPrinted();
     const title = printActivity?.title || 'Ficha de Atividade';
     const filename = `ficha-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`;
     exportToDoc('printable-a4-sheet', title, filename);
@@ -1857,6 +2066,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       writingHypothesis: selectedPsycho.subTitle,
       targetWritingHypothesis: targetPsychoObj.subTitle,
       psychogenesisSubHypothesis: selectedPsycho.id,
+      writingSample: newStudentForm.writingSample.trim() || undefined,
       notes: `Classificação: ${selectedPsycho.subTitle} ➔ Meta: ${targetPsychoObj.subTitle}`,
       axisLevels: {
         'Letramento': 'Alfabético Consolidado',
@@ -1877,6 +2087,14 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
     setStudents((prev) => [newStudent, ...prev]);
     persistStudentCloud(newStudent);
     setSelectedStudentId(newId);
+    markStudentMapped();
+    try {
+      localStorage.removeItem(DIAGNOSTIC_DRAFT_STORAGE_KEY);
+    } catch {}
+    if (authUser?.uid) {
+      deleteDiagnosticDraftFromFirestore(authUser.uid).catch(() => {});
+    }
+    setInlineSavedLabel(null);
     setNewStudentForm({
       name: '',
       grade: '3º Ano EF',
@@ -1884,7 +2102,8 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       psychogenesisId: 'ps_unigrafica',
       customPointB: '',
       currentSyntax: 'Bloqueado (Palavras Soltas)',
-      currentCohesion: 'Bloqueado'
+      currentCohesion: 'Bloqueado',
+      writingSample: ''
     });
     setDiagnosticStep(1);
     setDiagnosticNameError(null);
@@ -2229,15 +2448,31 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       list = [...list].sort((a, b) => getActivityModifiedTimestamp(b) - getActivityModifiedTimestamp(a));
     }
 
+    if (bankShowFavoritesOnly) {
+      list = list.filter((act) => favoriteActivityIds.includes(act.id));
+    }
+
     return list.filter((act) => {
       const matchesAxis = bankAxisFilter === 'Todos' || act.axis.toLowerCase() === bankAxisFilter.toLowerCase();
+      const q = bankSearchQuery.toLowerCase();
       const matchesSearch =
-        act.title.toLowerCase().includes(bankSearchQuery.toLowerCase()) ||
-        act.description.toLowerCase().includes(bankSearchQuery.toLowerCase()) ||
-        act.bncc.toLowerCase().includes(bankSearchQuery.toLowerCase());
-      return matchesAxis && matchesSearch;
+        !q ||
+        act.title.toLowerCase().includes(q) ||
+        act.description.toLowerCase().includes(q) ||
+        act.bncc.toLowerCase().includes(q);
+      let matchesGrade = true;
+      if (bankGradeFilter === '1º-2º') {
+        matchesGrade =
+          /ef0[12]|ef12/i.test(act.bncc) ||
+          ['Aquecimento', 'Básico'].includes(act.level);
+      } else if (bankGradeFilter === '3º-5º') {
+        matchesGrade =
+          /ef0[345]|ef15|ef35/i.test(act.bncc) ||
+          ['Intermediário', 'Avançado', 'Reforço', 'Produção Textual'].includes(act.level);
+      }
+      return matchesAxis && matchesSearch && matchesGrade;
     });
-  }, [allActivities, customActivities, bankOnlyUserCreated, bankAxisFilter, bankSearchQuery]);
+  }, [allActivities, customActivities, bankOnlyUserCreated, bankShowFavoritesOnly, favoriteActivityIds, bankAxisFilter, bankGradeFilter, bankSearchQuery]);
 
   const stats = useMemo(() => {
     const totalStudents = students.length;
@@ -2346,6 +2581,11 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
           setIsGuestMode(true);
           notify('👤 Modo Visitante ativado: você pode explorar todas as funções e atividades.');
         }}
+        onOpenDemo={() => {
+          setIsGuestMode(true);
+          handleLoadDemoClass();
+          setCurrentTab('today');
+        }}
         onLoginSuccess={() => {
           notify('✨ Acesso realizado com sucesso! Bem-vindo(a) ao Escreva+.');
         }}
@@ -2428,7 +2668,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <div 
                 className="flex items-center space-x-2 cursor-pointer" 
                 onClick={() => {
-                  setCurrentTab('dashboard');
+                  setCurrentTab('today');
                   setShowMobileMenu(false);
                 }}
               >
@@ -2446,14 +2686,29 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <PwaInstallBanner />
             </div>
 
-            {/* NAVEGAÇÃO DESKTOP: 6 ABAS PRINCIPAIS + MENU MAIS */}
-            <nav className="hidden lg:flex items-center gap-1.5 shrink">
+            {/* NAVEGAÇÃO DESKTOP: 7 ABAS FIXAS NO TOPO */}
+            <nav className="hidden lg:flex items-center gap-1 shrink">
+              <button
+                onClick={() => {
+                  setCurrentTab('today');
+                  setShowSettingsMenu(false);
+                }}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                  currentTab === 'today'
+                    ? 'bg-emerald-600 text-white font-black shadow-xs'
+                    : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
+                }`}
+              >
+                <CalendarCheck className="w-3.5 h-3.5" />
+                <span className="whitespace-nowrap">Aula de Hoje</span>
+              </button>
+
               <button
                 onClick={() => {
                   setCurrentTab('dashboard');
-                  setShowMoreMenu(false);
+                  setShowSettingsMenu(false);
                 }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
                   currentTab === 'dashboard'
                     ? 'bg-emerald-600 text-white font-black shadow-xs'
                     : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
@@ -2466,9 +2721,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 onClick={() => {
                   setCurrentTab('trail');
-                  setShowMoreMenu(false);
+                  setShowSettingsMenu(false);
                 }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
                   currentTab === 'trail'
                     ? 'bg-emerald-600 text-white font-black shadow-xs'
                     : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
@@ -2481,9 +2736,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               <button
                 onClick={() => {
                   setCurrentTab('alfabetizacao');
-                  setShowMoreMenu(false);
+                  setShowSettingsMenu(false);
                 }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
                   currentTab === 'alfabetizacao'
                     ? 'bg-emerald-600 text-white font-black shadow-xs'
                     : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
@@ -2495,106 +2750,102 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
               <button
                 onClick={() => {
-                  setCurrentTab('themes');
-                  setShowMoreMenu(false);
-                }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
-                  currentTab === 'themes'
-                    ? 'bg-emerald-600 text-white font-black shadow-xs'
-                    : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
-                }`}
-              >
-                <PenTool className="w-3.5 h-3.5" />
-                <span className="whitespace-nowrap">Temas</span>
-              </button>
-
-              <button
-                onClick={() => {
                   setCurrentTab('games');
-                  setShowMoreMenu(false);
+                  setShowSettingsMenu(false);
                 }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
                   currentTab === 'games'
                     ? 'bg-emerald-600 text-white font-black shadow-xs'
                     : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
                 }`}
-                title="Módulo de Jogos Pedagógicos Coletivos de Apoio à Alfabetização e Escrita"
+                title="Jogos coletivos para lousa e impressão"
               >
                 <Gamepad2 className="w-3.5 h-3.5" />
-                <span className="whitespace-nowrap">Jogos Interativos</span>
+                <span>Jogos</span>
               </button>
 
               <button
                 onClick={() => {
                   setCurrentTab('library');
-                  setShowMoreMenu(false);
+                  setShowSettingsMenu(false);
                 }}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
-                  currentTab === 'library'
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                  currentTab === 'library' || currentTab === 'themes'
                     ? 'bg-emerald-600 text-white font-black shadow-xs'
                     : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span className="whitespace-nowrap">Banco ({allActivities.length})</span>
+                <span className="whitespace-nowrap">Fichas &amp; Temas</span>
               </button>
 
-              {/* DROPDOWN "MAIS" */}
-              <div className="relative">
+              <button
+                onClick={() => {
+                  setCurrentTab('empresas');
+                  setShowSettingsMenu(false);
+                }}
+                className={`px-2.5 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                  currentTab === 'empresas'
+                    ? 'bg-emerald-600 text-white font-black shadow-xs'
+                    : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/60'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                <span className="whitespace-nowrap">Escolas &amp; Planos</span>
+              </button>
+            </nav>
+
+            {/* CONTROLES DA DIREITA: NUVEM, CONFIGURAÇÕES, ADMIN E CONTA */}
+            <div className="flex items-center space-x-1.5 shrink-0">
+              {authUser && (
+                <span
+                  className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-900"
+                  title="Seus alunos, turmas e fichas estão salvos automaticamente na nuvem"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Dados salvos na nuvem</span>
+                </span>
+              )}
+
+              {/* POPOVER CONFIGURAÇÕES (ITENS SECUNDÁRIOS AGRUPADOS) */}
+              <div className="relative hidden lg:block">
                 <button
                   type="button"
-                  onClick={() => setShowMoreMenu((prev) => !prev)}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center space-x-1 shrink-0 cursor-pointer border ${
-                    ['diagnostic', 'empresas', 'noticias'].includes(currentTab) || showMoreMenu
-                      ? 'bg-emerald-700 text-white border-emerald-700 font-black shadow-xs'
-                      : 'bg-white text-emerald-900 hover:bg-emerald-50 border-emerald-300'
+                  onClick={() => setShowSettingsMenu((prev) => !prev)}
+                  className={`p-2 rounded-xl border transition cursor-pointer flex items-center gap-1 text-xs font-bold ${
+                    showSettingsMenu || ['diagnostic', 'noticias'].includes(currentTab)
+                      ? 'bg-emerald-100 text-emerald-950 border-emerald-300'
+                      : 'bg-white text-emerald-900 hover:bg-emerald-50 border-emerald-200'
                   }`}
+                  title="Configurações, Backup, Tutorial e Diagnóstico"
+                  aria-label="Configurações"
                 >
-                  <span>Mais</span>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMoreMenu ? 'rotate-180' : ''}`} />
+                  <Settings className="w-4 h-4 text-emerald-700" />
                 </button>
 
-                {showMoreMenu && (
+                {showSettingsMenu && (
                   <>
-                    <div className="fixed inset-0 z-30" onClick={() => setShowMoreMenu(false)} />
+                    <div className="fixed inset-0 z-30" onClick={() => setShowSettingsMenu(false)} />
                     <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-emerald-200 py-2 z-40 space-y-1">
                       <button
                         type="button"
                         onClick={() => {
-                          setShowMoreMenu(false);
+                          setShowSettingsMenu(false);
                           openStudentMappingFlow('tab');
                         }}
-                        className={`w-full px-3.5 py-2 text-left text-xs font-bold flex items-center gap-2.5 transition cursor-pointer ${
-                          currentTab === 'diagnostic' ? 'bg-emerald-50 text-emerald-900 font-black' : 'text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-950'
-                        }`}
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-950 flex items-center gap-2.5 transition cursor-pointer"
                       >
                         <UserPlus className="w-4 h-4 text-emerald-600" />
-                        <span>+ Novo Aluno (Diagnóstico)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCurrentTab('empresas');
-                          setShowMoreMenu(false);
-                        }}
-                        className={`w-full px-3.5 py-2 text-left text-xs font-bold flex items-center gap-2.5 transition cursor-pointer ${
-                          currentTab === 'empresas' ? 'bg-emerald-50 text-emerald-900 font-black' : 'text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-950'
-                        }`}
-                      >
-                        <Building2 className="w-4 h-4 text-emerald-600" />
-                        <span>Escolas / Empresas</span>
+                        <span>+ Mapear Novo Aluno</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => {
                           setCurrentTab('noticias');
-                          setShowMoreMenu(false);
+                          setShowSettingsMenu(false);
                         }}
-                        className={`w-full px-3.5 py-2 text-left text-xs font-bold flex items-center gap-2.5 transition cursor-pointer ${
-                          currentTab === 'noticias' ? 'bg-emerald-50 text-emerald-900 font-black' : 'text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-950'
-                        }`}
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-950 flex items-center gap-2.5 transition cursor-pointer"
                       >
                         <Newspaper className="w-4 h-4 text-emerald-600" />
                         <span>Notícias Pedagógicas</span>
@@ -2606,9 +2857,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                         type="button"
                         onClick={() => {
                           setShowBackupModal(true);
-                          setShowMoreMenu(false);
+                          setShowSettingsMenu(false);
                         }}
-                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-950 flex items-center gap-2.5 transition cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-950 flex items-center gap-2.5 transition cursor-pointer"
                       >
                         <Database className="w-4 h-4 text-emerald-600" />
                         <span>Backup &amp; Dados</span>
@@ -2618,9 +2869,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                         type="button"
                         onClick={() => {
                           setShowTutorialModal(true);
-                          setShowMoreMenu(false);
+                          setShowSettingsMenu(false);
                         }}
-                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-950 flex items-center gap-2.5 transition cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-950 flex items-center gap-2.5 transition cursor-pointer"
                       >
                         <HelpCircle className="w-4 h-4 text-emerald-600" />
                         <span>Tutorial &amp; Guia</span>
@@ -2629,10 +2880,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   </>
                 )}
               </div>
-            </nav>
 
-            {/* CONTROLES DA DIREITA: ADMIN, GRAVAÇÃO DE TELA E CONTA DE USUÁRIO */}
-            <div className="flex items-center space-x-1.5 shrink-0">
               {isUserAdmin && (
                 <div className="hidden lg:flex items-center space-x-1.5">
                   <button
@@ -2749,14 +2997,15 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             <div className="lg:hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2 animate-fadeIn">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {[
+                  { id: 'today', label: 'Aula de Hoje', icon: CalendarCheck },
                   { id: 'dashboard', label: 'Turma', icon: Users },
                   { id: 'trail', label: 'Trilha', icon: Zap },
                   { id: 'alfabetizacao', label: 'Alfabetização', icon: Palette },
-                  { id: 'themes', label: 'Temas', icon: PenTool },
-                  { id: 'games', label: 'Jogos Interativos', icon: Gamepad2 },
-                  { id: 'library', label: `Banco (${allActivities.length})`, icon: BookOpen },
+                  { id: 'games', label: 'Jogos', icon: Gamepad2 },
+                  { id: 'library', label: 'Fichas & Temas', icon: BookOpen },
+                  { id: 'themes', label: 'Temas Redação', icon: PenTool },
                   { id: 'diagnostic', label: '+ Novo Aluno', icon: UserPlus },
-                  { id: 'empresas', label: 'Escolas / Empresas', icon: Building2 },
+                  { id: 'empresas', label: 'Escolas & Planos', icon: Building2 },
                   { id: 'noticias', label: 'Notícias', icon: Newspaper },
                 ].map((tabItem) => {
                   const IconComp = tabItem.icon;
@@ -2978,11 +3227,135 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
       {/* CONTEÚDO PRINCIPAL */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
 
+        {/* TAB 0: AULA DE HOJE (TELA INICIAL DA PROFESSORA) */}
+        {currentTab === 'today' && (
+          <TodayLessonView
+            classes={classes}
+            students={students.map((s) => {
+              const axisLevels: Record<CompetenceAxisId, { current: number; target: number }> = {
+                letramento: { current: resolveStudentAxisScore(s.axisLevels?.Letramento ?? s.axisLevels?.letramento), target: 5 },
+                sintaxe: { current: resolveStudentAxisScore(s.axisLevels?.Sintaxe ?? s.axisLevels?.sintaxe), target: 4 },
+                coesao: { current: resolveStudentAxisScore(s.axisLevels?.Coesão ?? s.axisLevels?.coesao), target: 4 },
+                estrutura: { current: resolveStudentAxisScore(s.axisLevels?.Estrutura ?? s.axisLevels?.estrutura), target: 4 },
+                pontuacao: { current: resolveStudentAxisScore(s.axisLevels?.Pontuação ?? s.axisLevels?.pontuacao), target: 4 },
+                vocabulario: { current: resolveStudentAxisScore(s.axisLevels?.Ortografia ?? s.axisLevels?.vocabulario), target: 5 },
+                genero: { current: resolveStudentAxisScore(s.axisLevels?.Gênero ?? s.axisLevels?.genero), target: 4 }
+              };
+              return {
+                id: s.id,
+                name: s.name,
+                grade: (s.grade?.toLowerCase().replace(' ef', '') as GradeLevel) || '3º ano',
+                classId: s.classId || activeClass?.id || 'turma-padrao',
+                writingHypothesis: s.writingHypothesis,
+                targetWritingHypothesis: s.targetWritingHypothesis,
+                psychogenesisSubHypothesis: s.psychogenesisSubHypothesis,
+                writingSample: s.writingSample,
+                isDemo: s.isDemo,
+                notes: s.notes,
+                axisLevels,
+                trail: s.trail.map((t, idx) => ({
+                  id: `t_${idx}`,
+                  activityId: t.activityId,
+                  order: idx,
+                  status:
+                    t.status === 'approved' || t.status === 'aprovada'
+                      ? 'aprovada'
+                      : t.status === 'reprovado' || t.status === 'reprovada'
+                      ? 'reprovada'
+                      : 'desbloqueada',
+                  attempts: []
+                })),
+                currentStepIndex: 0
+              };
+            })}
+            activities={INITIAL_ACTIVITIES}
+            selectedClassId={activeClass?.id || ''}
+            onSelectClassId={setActiveClassId}
+            onboarding={effectiveOnboarding}
+            onCreateFirstClass={() => setShowCreateClassModal(true)}
+            onLoadDemoClass={handleLoadDemoClass}
+            onOpenStudentDiagnostic={() => openStudentMappingFlow('tab')}
+            onOpenGame={(gameKey: RecommendedGameKey) => {
+              setInitialGameForView(gameKey === 'story' ? 'continue_story' : gameKey);
+              markGamePlayed();
+              setCurrentTab('games');
+            }}
+            onOpenSheet={(act) => {
+              const axisName = COMPETENCE_AXES.find((c) => c.id === act.axisId)?.name || 'Letramento';
+              const match =
+                allActivities.find((a) => a.id === act.id || a.title.toLowerCase() === act.title.toLowerCase()) ||
+                allActivities.find((a) => a.axis.toLowerCase() === axisName.toLowerCase()) ||
+                allActivities[0];
+              handleOpenPrintPreview(match.id);
+            }}
+            onOpenParentReport={(st) => {
+              setSelectedStudentId(st.id);
+              setShowParentReportModal(true);
+            }}
+            onSaveFeedback={handleSaveQuickFeedback}
+          />
+        )}
+
         {/* TAB 1: DASHBOARD DA TURMA */}
         {currentTab === 'dashboard' && (
           <div className="space-y-6">
             
-            {/* BANNER PRINCIPAL */}
+            {/* ESTADO VAZIO HIERÁRQUICO QUANDO NÃO HÁ TURMA NEM ALUNOS */}
+            {classes.length === 0 && students.length === 0 ? (
+              <div className="bg-gradient-to-br from-emerald-100/90 via-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-10 text-slate-900 shadow-sm border border-emerald-200 space-y-6">
+                <div className="max-w-2xl space-y-2">
+                  <span className="inline-flex items-center px-3 py-1 bg-white/90 text-emerald-800 text-xs font-extrabold rounded-full border border-emerald-200 shadow-2xs">
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 mr-2" />
+                    Comece por aqui • 3 passos simples
+                  </span>
+                  <h2 className="font-display text-2xl sm:text-3xl font-black text-emerald-950 tracking-tight">
+                    Configure sua primeira turma ou explore uma demonstração pronta
+                  </h2>
+                  <p className="text-sm text-slate-700 font-medium leading-relaxed">
+                    Em menos de 1 minuto você cria sua turma real ou carrega a Turma de Exemplo [DEMONSTRAÇÃO] com aluno mapeado, Raio-X simples e ficha A4 pronta.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateClassModal(true)}
+                    className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Plus className="w-5 h-5" />
+                    <span>Criar minha primeira turma</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLoadDemoClass}
+                    className="px-5 py-3.5 bg-white hover:bg-emerald-50 text-emerald-900 font-extrabold text-sm rounded-xl border border-emerald-300 shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-emerald-700" />
+                    <span>Ver turma de exemplo</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-emerald-200/80">
+                  {[
+                    { step: '1', label: 'Mapear 1 aluno', done: effectiveOnboarding.mappedStudent },
+                    { step: '2', label: 'Jogar 1 jogo na lousa', done: effectiveOnboarding.playedGame },
+                    { step: '3', label: 'Imprimir 1 ficha A4', done: effectiveOnboarding.printedSheet },
+                  ].map((item) => (
+                    <div
+                      key={item.step}
+                      className={`p-3 rounded-xl border flex items-center gap-2.5 text-xs font-bold ${
+                        item.done ? 'bg-emerald-100/80 border-emerald-300 text-emerald-950' : 'bg-white/80 border-emerald-200 text-slate-700'
+                      }`}
+                    >
+                      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black ${item.done ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-900'}`}>
+                        {item.done ? '✓' : item.step}
+                      </span>
+                      <span>{item.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
             <div className="bg-gradient-to-br from-emerald-100/90 via-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-8 text-slate-900 shadow-sm border border-emerald-200 relative overflow-hidden">
               <div className="relative z-10 max-w-3xl">
                 <span className="inline-flex items-center px-3 py-1 bg-white/90 text-emerald-800 text-xs font-extrabold rounded-full border border-emerald-200 shadow-2xs mb-3">
@@ -2992,10 +3365,10 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                     : 'Ensino Fundamental Anos Iniciais • Banco com 355 Fichas por Eixo BNCC'}
                 </span>
                 <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-950">
-                  Plataforma Escreva+ • Intervenção Textual e Redação
+                  Painel da Turma • Escreva+
                 </h2>
                 <p className="mt-2 text-slate-700 text-sm leading-relaxed font-medium">
-                  Gere fichas pedagógicas personalizadas, imprima em folha A4 limpa e acompanhe a evolução de cada aluno com substituição adaptativa em um banco de 50 modelos por eixo.
+                  Acompanhe o nível psicogenético de Ferreiro, os eixos BNCC que precisam de atenção na semana e emita relatórios prontos para pais e coordenação.
                 </p>
 
                 <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
@@ -3008,66 +3381,24 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   </button>
 
                   <button
-                    onClick={() => setShowGeneratorModal(true)}
-                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-white hover:bg-emerald-50 font-bold text-emerald-900 text-xs sm:text-sm rounded-xl border border-emerald-300 transition shadow-2xs flex items-center space-x-2 cursor-pointer"
-                  >
-                    <PlusCircle className="w-4 h-4 text-emerald-700" />
-                    <span>Gerar Nova Ficha de Exercício</span>
-                  </button>
-
-                  <button
                     onClick={() => setShowParentReportModal(true)}
                     className="w-full sm:w-auto justify-center px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-900 font-bold text-xs sm:text-sm rounded-xl border border-emerald-300 transition shadow-2xs flex items-center space-x-2 cursor-pointer"
                   >
                     <FileText className="w-4 h-4 text-emerald-700" />
-                    <span>Relatório Pais &amp; Direção</span>
+                    <span>Relatório 1 Página (WhatsApp)</span>
                   </button>
 
                   <button
-                    onClick={() => setShowBackupModal(true)}
-                    className="w-full sm:w-auto justify-center px-3.5 py-2.5 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition border border-emerald-200 flex items-center space-x-1.5 cursor-pointer"
-                    title="Central de Segurança, Backup e Recuperação de Alunos"
+                    onClick={() => setShowGeneratorModal(true)}
+                    className="w-full sm:w-auto justify-center px-4 py-2.5 bg-white hover:bg-emerald-50 font-bold text-emerald-900 text-xs sm:text-sm rounded-xl border border-emerald-300 transition shadow-2xs flex items-center space-x-2 cursor-pointer"
                   >
-                    <Database className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>Backup &amp; Dados</span>
+                    <PlusCircle className="w-4 h-4 text-emerald-700" />
+                    <span>Gerar Nova Ficha</span>
                   </button>
-
-                  <button
-                    onClick={() => setShowTutorialModal(true)}
-                    className="w-full sm:w-auto justify-center px-3.5 py-2.5 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition border border-emerald-200 flex items-center space-x-1.5 cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>Tutorial</span>
-                  </button>
-
-                  {isUserAdmin && (
-                    <>
-                      <button
-                        onClick={() => {
-                          setMarketingKitInitialTab('gerador');
-                          setShowMarketingKitModal(true);
-                        }}
-                        className="w-full sm:w-auto justify-center px-3.5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl transition shadow-2xs flex items-center space-x-1.5 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Gerar Materiais (ADM)</span>
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          setMarketingKitInitialTab('carrossel');
-                          setShowMarketingKitModal(true);
-                        }}
-                        className="w-full sm:w-auto justify-center px-3.5 py-2.5 bg-white hover:bg-emerald-50 text-emerald-900 font-bold text-xs rounded-xl border border-emerald-300 transition shadow-2xs flex items-center space-x-1.5 cursor-pointer"
-                      >
-                        <Share2 className="w-3.5 h-3.5 text-emerald-700" />
-                        <span>Kit Divulgação</span>
-                      </button>
-                    </>
-                  )}
                 </div>
               </div>
             </div>
+            )}
 
             {/* BARRA DE TURMA & ESCOLA ATIVA (WHITE LABEL ISOLADO) */}
             <div className="bg-white rounded-3xl p-4 sm:p-5 border border-emerald-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -3189,10 +3520,13 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => printElement('class-report-a4-sheet')}
+                    onClick={() => {
+                      markSheetPrinted();
+                      printElement('class-report-a4-sheet');
+                    }}
                     className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -3201,6 +3535,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   <button
                     type="button"
                     onClick={async () => {
+                      markSheetPrinted();
                       await exportToPDF('class-report-a4-sheet', 'relatorio-turma-escreva-mais');
                       notify('Relatório da turma exportado em PDF!');
                     }}
@@ -3208,6 +3543,18 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   >
                     <FileText className="w-3.5 h-3.5 text-emerald-700" />
                     <span>Exportar .PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markSheetPrinted();
+                      exportToDoc('class-report-a4-sheet', 'Relatório Diagnóstico da Turma', 'relatorio-turma-escreva-mais');
+                      notify('Relatório da turma exportado em Word (.doc)!');
+                    }}
+                    className="px-3.5 py-2 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileCode className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Exportar .DOC</span>
                   </button>
                 </div>
               </div>
@@ -3271,6 +3618,21 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                       <h4 className="text-xs font-black uppercase tracking-wider text-emerald-900 mb-2.5">
                         2. Habilidades BNCC Mais Defasadas na Turma (Ordem de Prioridade)
                       </h4>
+                      {classReportData.axisBreakdown[0] && (
+                        <div className="mb-3 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[11px] font-black uppercase tracking-wider text-amber-900 block">
+                              Eixo que precisa de reforço na semana
+                            </span>
+                            <p className="text-sm font-black text-slate-900 mt-0.5">
+                              {classReportData.axisBreakdown[0].name} — Média {classReportData.axisBreakdown[0].avgScore}/5
+                            </p>
+                          </div>
+                          <span className="px-3 py-1 bg-white border border-amber-300 rounded-xl text-xs font-black text-amber-950 shrink-0">
+                            {classReportData.axisBreakdown[0].criticalCount} aluno(s) em nível crítico • Defasagem {classReportData.axisBreakdown[0].lagPercent}%
+                          </span>
+                        </div>
+                      )}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                         {classReportData.axisBreakdown.map((axis, idx) => (
                           <div
@@ -3405,20 +3767,28 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
           </div>
         )}
 
-        {/* TAB 2: DIAGNÓSTICO / NOVO ALUNO (FLUXO GUIADO EM 2 ETAPAS) */}
+        {/* TAB 2: DIAGNÓSTICO / NOVO ALUNO (MODO RÁPIDO 30s E MODO COMPLETO + AUTO-SAVE) */}
         {currentTab === 'diagnostic' && (
           <div className="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-emerald-200/80 shadow-sm space-y-6">
             
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-emerald-100 pb-4">
               <div>
-                <span className="px-3 py-1 bg-emerald-100 text-emerald-900 text-xs font-bold rounded-full border border-emerald-200">
-                  Dupla Classificação: Psicogênese &amp; BNCC
-                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-3 py-1 bg-emerald-100 text-emerald-900 text-xs font-bold rounded-full border border-emerald-200">
+                    Dupla Classificação: Psicogênese &amp; BNCC
+                  </span>
+                  {inlineSavedLabel && (
+                    <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 text-[11px] font-bold rounded-lg border border-emerald-200 flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-emerald-700" />
+                      <span>Salvo às {inlineSavedLabel}</span>
+                    </span>
+                  )}
+                </div>
                 <h2 className="font-display text-2xl font-black text-emerald-950 mt-2">
                   Cadastrar Aluno &amp; Diagnóstico Inicial
                 </h2>
                 <p className="text-slate-600 text-xs font-medium max-w-lg mt-0.5">
-                  Defina a hipótese de escrita (Ponto A e Ponto B da Tabela Psicogenética de Ferreiro) e o nível sintático BNCC.
+                  Use o Modo Rápido (30s) para mapear apenas com hipótese e amostra, ou o Modo Completo para ajustar cada detalhe da BNCC.
                 </p>
               </div>
 
@@ -3428,62 +3798,106 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 className="px-4 py-2.5 bg-white hover:bg-emerald-50 text-emerald-900 font-bold text-xs rounded-xl border border-emerald-300 shadow-2xs transition flex items-center space-x-2 shrink-0 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-emerald-700" />
-                <span>Abrir Raio-X Diagnóstico</span>
+                <span>Abrir Raio-X em Modal</span>
               </button>
             </div>
 
-            {/* INDICADOR DE ETAPAS (STEPPER) */}
+            {/* SELETOR MODO RÁPIDO vs MODO COMPLETO */}
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setDiagnosticStep(1)}
+                onClick={() => {
+                  setDiagnosticMode('quick');
+                  setDiagnosticStep(1);
+                }}
                 className={`p-3 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
-                  diagnosticStep === 1
-                    ? 'bg-emerald-50 border-emerald-400 text-emerald-950 shadow-2xs'
-                    : 'bg-white border-emerald-200/70 text-slate-600 hover:bg-emerald-50/40'
+                  diagnosticMode === 'quick'
+                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
+                    : 'bg-emerald-50/50 border-emerald-200 text-emerald-950 hover:bg-emerald-50'
                 }`}
               >
-                <span className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0 ${
-                  diagnosticStep === 1 ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-800'
-                }`}>
-                  1
-                </span>
+                <Zap className={`w-5 h-5 shrink-0 ${diagnosticMode === 'quick' ? 'text-white' : 'text-emerald-700'}`} />
                 <div>
-                  <span className="text-[11px] font-bold uppercase text-emerald-700 block">Etapa 1 de 2</span>
-                  <span className="text-xs font-extrabold block">Identificação &amp; Ponto A</span>
+                  <span className="text-xs font-black block">Modo Rápido (30s)</span>
+                  <span className={`text-[11px] font-semibold block ${diagnosticMode === 'quick' ? 'text-emerald-100' : 'text-slate-600'}`}>
+                    Hipótese + 1 exemplo e pronto
+                  </span>
                 </div>
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  if (!newStudentForm.name.trim()) {
-                    setDiagnosticNameError('Informe o apelido ou iniciais do aluno para avançar.');
-                    return;
-                  }
-                  setDiagnosticNameError(null);
-                  setDiagnosticStep(2);
-                }}
+                onClick={() => setDiagnosticMode('complete')}
                 className={`p-3 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
-                  diagnosticStep === 2
-                    ? 'bg-emerald-50 border-emerald-400 text-emerald-950 shadow-2xs'
-                    : 'bg-white border-emerald-200/70 text-slate-600 hover:bg-emerald-50/40'
+                  diagnosticMode === 'complete'
+                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
+                    : 'bg-emerald-50/50 border-emerald-200 text-emerald-950 hover:bg-emerald-50'
                 }`}
               >
-                <span className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0 ${
-                  diagnosticStep === 2 ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-800'
-                }`}>
-                  2
-                </span>
+                <Sliders className={`w-5 h-5 shrink-0 ${diagnosticMode === 'complete' ? 'text-white' : 'text-emerald-700'}`} />
                 <div>
-                  <span className="text-[11px] font-bold uppercase text-emerald-700 block">Etapa 2 de 2</span>
-                  <span className="text-xs font-extrabold block">Meta Ponto B &amp; BNCC</span>
+                  <span className="text-xs font-black block">Modo Completo</span>
+                  <span className={`text-[11px] font-semibold block ${diagnosticMode === 'complete' ? 'text-emerald-100' : 'text-slate-600'}`}>
+                    Subníveis Ferreiro + Ponto B + BNCC
+                  </span>
                 </div>
               </button>
             </div>
 
+            {/* INDICADOR DE ETAPAS (APENAS NO MODO COMPLETO) */}
+            {diagnosticMode === 'complete' && (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDiagnosticStep(1)}
+                  className={`p-3 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
+                    diagnosticStep === 1
+                      ? 'bg-emerald-50 border-emerald-400 text-emerald-950 shadow-2xs'
+                      : 'bg-white border-emerald-200/70 text-slate-600 hover:bg-emerald-50/40'
+                  }`}
+                >
+                  <span className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0 ${
+                    diagnosticStep === 1 ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    1
+                  </span>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase text-emerald-700 block">Etapa 1 de 2</span>
+                    <span className="text-xs font-extrabold block">Identificação &amp; Ponto A</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newStudentForm.name.trim()) {
+                      setDiagnosticNameError('Informe o apelido ou iniciais do aluno para avançar.');
+                      return;
+                    }
+                    setDiagnosticNameError(null);
+                    setDiagnosticStep(2);
+                  }}
+                  className={`p-3 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
+                    diagnosticStep === 2
+                      ? 'bg-emerald-50 border-emerald-400 text-emerald-950 shadow-2xs'
+                      : 'bg-white border-emerald-200/70 text-slate-600 hover:bg-emerald-50/40'
+                  }`}
+                >
+                  <span className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0 ${
+                    diagnosticStep === 2 ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    2
+                  </span>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase text-emerald-700 block">Etapa 2 de 2</span>
+                    <span className="text-xs font-extrabold block">Meta Ponto B &amp; BNCC</span>
+                  </div>
+                </button>
+              </div>
+            )}
+
             <form onSubmit={handleCreateStudent} className="space-y-5">
-              {diagnosticStep === 1 && (
+              {(diagnosticMode === 'quick' || diagnosticStep === 1) && (
                 <div className="space-y-4 animate-fadeIn">
                   <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-center gap-2 text-[11px] font-bold text-emerald-950">
                     <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -3582,21 +3996,53 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
                     {(() => {
                       const currentPsy = getPsychogenesisSubHypothesisById(newStudentForm.psychogenesisId);
+                      const simple = getSimpleRaioXExplanation(newStudentForm.psychogenesisId);
                       return (
-                        <div className="bg-white p-3.5 rounded-xl border border-emerald-200 text-xs text-slate-800 space-y-1.5">
-                          <p><span className="font-extrabold text-emerald-950">Caracterização Atual:</span> {currentPsy.characterization}</p>
-                          <p>
-                            <span className="font-extrabold text-emerald-950">Exemplo da Escrita:</span>{' '}
-                            <code className="bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 font-mono font-bold text-emerald-900">
-                              {currentPsy.practicalExample}
-                            </code>
-                          </p>
+                        <div className="space-y-2.5">
+                          <div className="bg-white p-3.5 rounded-xl border border-emerald-200 text-xs text-slate-800 space-y-1.5">
+                            <p><span className="font-extrabold text-emerald-950">Caracterização Atual:</span> {currentPsy.characterization}</p>
+                            <p>
+                              <span className="font-extrabold text-emerald-950">Exemplo da Escrita:</span>{' '}
+                              <code className="bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 font-mono font-bold text-emerald-900">
+                                {currentPsy.practicalExample}
+                              </code>
+                            </p>
+                          </div>
+
+                          {/* RAIO-X EM LINGUAGEM SIMPLES */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div className="bg-emerald-100/70 border border-emerald-200 p-2.5 rounded-xl">
+                              <span className="text-[10px] font-black uppercase text-emerald-900 block">O que já faz</span>
+                              <p className="text-xs font-semibold text-slate-800 mt-0.5">{simple.whatStudentDoes}</p>
+                            </div>
+                            <div className="bg-amber-50 border border-amber-200 p-2.5 rounded-xl">
+                              <span className="text-[10px] font-black uppercase text-amber-900 block">O que ainda confunde</span>
+                              <p className="text-xs font-semibold text-slate-800 mt-0.5">{simple.whatStillConfuses}</p>
+                            </div>
+                            <div className="bg-white border border-emerald-300 p-2.5 rounded-xl">
+                              <span className="text-[10px] font-black uppercase text-emerald-800 block">Próximo passo</span>
+                              <p className="text-xs font-semibold text-slate-800 mt-0.5">{simple.nextStep}</p>
+                            </div>
+                          </div>
                         </div>
                       );
                     })()}
                   </div>
 
-                  <div className="pt-2 flex justify-between items-center">
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1">
+                      Exemplo da escrita do aluno (opcional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder='Ex: escreveu "KVALO" para cavalo ou "O MENINO JOGO BOLA"'
+                      value={newStudentForm.writingSample}
+                      onChange={(e) => setNewStudentForm({ ...newStudentForm, writingSample: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs font-bold text-slate-900 bg-white"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex justify-between items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setCurrentTab('dashboard')}
@@ -3604,26 +4050,36 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                     >
                       Cancelar
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!newStudentForm.name.trim()) {
-                          setDiagnosticNameError('Informe o apelido ou iniciais do aluno para avançar.');
-                          return;
-                        }
-                        setDiagnosticNameError(null);
-                        setDiagnosticStep(2);
-                      }}
-                      className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-sm transition flex items-center space-x-1.5 cursor-pointer"
-                    >
-                      <span>Continuar: Definir Meta (Ponto B)</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
+                    {diagnosticMode === 'quick' ? (
+                      <button
+                        type="submit"
+                        className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-sm transition flex items-center space-x-1.5 cursor-pointer"
+                      >
+                        <Zap className="w-4 h-4" />
+                        <span>Salvar Aluno &amp; Gerar Trilha</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newStudentForm.name.trim()) {
+                            setDiagnosticNameError('Informe o apelido ou iniciais do aluno para avançar.');
+                            return;
+                          }
+                          setDiagnosticNameError(null);
+                          setDiagnosticStep(2);
+                        }}
+                        className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-sm transition flex items-center space-x-1.5 cursor-pointer"
+                      >
+                        <span>Continuar: Definir Meta (Ponto B)</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
 
-              {diagnosticStep === 2 && (
+              {diagnosticMode === 'complete' && diagnosticStep === 2 && (
                 <div className="space-y-4 animate-fadeIn">
                   {/* PONTO B & META DE PRODUÇÃO TEXTUAL */}
                   <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
@@ -3975,6 +4431,24 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         {/* TAB 4: BANCO DE FICHAS */}
         {currentTab === 'library' && (
           <div className="space-y-6">
+            {/* SUB-NAVEGAÇÃO UNIFICADA: FICHAS & TEMAS */}
+            <div className="inline-flex bg-emerald-100/70 p-1 rounded-2xl border border-emerald-200">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('library')}
+                className="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white shadow-xs cursor-pointer"
+              >
+                Fichas Pedagógicas ({allActivities.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentTab('themes')}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-emerald-900 hover:bg-white/70 transition cursor-pointer"
+              >
+                Temas de Redação
+              </button>
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="font-display text-2xl font-black text-emerald-950">
@@ -4072,6 +4546,41 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 </div>
               )}
 
+              {/* FILTROS POR ANO E FAVORITOS */}
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <span className="text-slate-500 shrink-0">Ano / Acesso rápido:</span>
+                {([
+                  { id: 'Todos', label: 'Todos os Anos' },
+                  { id: '1º-2º', label: '1º e 2º ano' },
+                  { id: '3º-5º', label: '3º ao 5º ano' },
+                ] as const).map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setBankGradeFilter(g.id)}
+                    className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${
+                      bankGradeFilter === g.id
+                        ? 'bg-emerald-700 text-white font-extrabold shadow-xs'
+                        : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setBankShowFavoritesOnly((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer border ${
+                    bankShowFavoritesOnly
+                      ? 'bg-amber-500 text-white border-amber-600 font-extrabold shadow-xs'
+                      : 'bg-amber-50/70 text-amber-900 hover:bg-amber-100 border-amber-200'
+                  }`}
+                >
+                  <Star className={`w-3.5 h-3.5 ${bankShowFavoritesOnly ? 'fill-white text-white' : 'text-amber-600'}`} />
+                  <span>Favoritas ({favoriteActivityIds.length})</span>
+                </button>
+              </div>
+
               {/* FILTROS POR EIXO BNCC */}
               <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-xs font-bold">
                 <span className="text-slate-500 shrink-0 flex items-center gap-1">
@@ -4093,6 +4602,30 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 ))}
               </div>
             </div>
+
+            {/* FAIXA DE FICHAS RECENTES */}
+            {recentActivityIds.length > 0 && (
+              <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3 flex items-center gap-2 overflow-x-auto">
+                <span className="text-[11px] font-black uppercase text-emerald-900 shrink-0 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Recentes:</span>
+                </span>
+                {recentActivityIds.map((rid) => {
+                  const recAct = allActivities.find((a) => a.id === rid);
+                  if (!recAct) return null;
+                  return (
+                    <button
+                      key={rid}
+                      type="button"
+                      onClick={() => handleOpenPrintPreview(recAct.id)}
+                      className="px-3 py-1.5 bg-white hover:bg-emerald-100 text-emerald-950 border border-emerald-200 rounded-xl text-xs font-bold shrink-0 transition cursor-pointer truncate max-w-[220px]"
+                    >
+                      {recAct.title}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* ESTADO VAZIO QUANDO NÃO HÁ FICHAS */}
             {filteredBankActivities.length === 0 && (
@@ -4160,7 +4693,24 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] font-bold text-slate-500">BNCC: {act.bncc}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-bold text-slate-500">BNCC: {act.bncc}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleFavoriteActivity(act.id)}
+                            className="p-1.5 rounded-lg hover:bg-amber-50 transition cursor-pointer"
+                            title={favoriteActivityIds.includes(act.id) ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+                            aria-label="Favoritar ficha"
+                          >
+                            <Star
+                              className={`w-4 h-4 ${
+                                favoriteActivityIds.includes(act.id)
+                                  ? 'fill-amber-400 text-amber-500'
+                                  : 'text-slate-400 hover:text-amber-500'
+                              }`}
+                            />
+                          </button>
+                        </div>
                       </div>
 
                       <div>
@@ -4224,57 +4774,88 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
 
         {/* TAB 5: TEMAS DE REDAÇÃO / PRODUÇÃO DE TEXTO */}
         {currentTab === 'themes' && (
-          <TextThemeGeneratorView
-            classes={
-              classes.length > 0
-                ? classes.map((c) => ({
-                    ...c,
-                    schoolName: activeSchool?.name || c.schoolName || 'Escreva+'
-                  }))
-                : [
-                    {
-                      id: 'turma-padrao',
-                      name: 'Turma Atual (Configure em Turma > + Nova Turma)',
-                      grade: '3º ano',
-                      year: '2027',
-                      schoolName: activeSchool?.name || 'Escreva+'
-                    }
-                  ]
-            }
-            students={students.map((s) => {
-              const axisLevels: Record<CompetenceAxisId, { current: number; target: number }> = {
-                letramento: { current: resolveStudentAxisScore(s.axisLevels?.Letramento ?? s.axisLevels?.letramento), target: 5 },
-                sintaxe: { current: resolveStudentAxisScore(s.axisLevels?.Sintaxe ?? s.axisLevels?.sintaxe), target: 4 },
-                coesao: { current: resolveStudentAxisScore(s.axisLevels?.Coesão ?? s.axisLevels?.coesao), target: 4 },
-                estrutura: { current: resolveStudentAxisScore(s.axisLevels?.Estrutura ?? s.axisLevels?.estrutura), target: 4 },
-                pontuacao: { current: resolveStudentAxisScore(s.axisLevels?.Pontuação ?? s.axisLevels?.pontuacao), target: 4 },
-                vocabulario: { current: resolveStudentAxisScore(s.axisLevels?.Ortografia ?? s.axisLevels?.vocabulario), target: 5 },
-                genero: { current: resolveStudentAxisScore(s.axisLevels?.Gênero ?? s.axisLevels?.genero), target: 4 }
-              };
-              return {
-                id: s.id,
-                name: s.name,
-                grade: (s.grade?.toLowerCase() as any) || '3º ano',
-                classId: s.classId || activeClass?.id || 'turma-padrao',
-                axisLevels,
-                trail: s.trail.map((t, idx) => ({
-                  id: `t_${idx}`,
-                  activityId: t.activityId,
-                  order: idx,
-                  status: t.status === 'approved' || t.status === 'aprovada' ? 'aprovada' : t.status === 'reprovado' || t.status === 'reprovada' ? 'reprovada' : 'desbloqueada',
-                  attempts: []
-                })),
-                currentStepIndex: 0
-              };
-            })}
-            onAttachToStudentProgress={handleAttachToStudentProgress}
-            schoolBranding={activeSchool}
-          />
+          <div className="space-y-4">
+            <div className="inline-flex bg-emerald-100/70 p-1 rounded-2xl border border-emerald-200">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('library')}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-emerald-900 hover:bg-white/70 transition cursor-pointer"
+              >
+                Fichas Pedagógicas ({allActivities.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentTab('themes')}
+                className="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white shadow-xs cursor-pointer"
+              >
+                Temas de Redação
+              </button>
+            </div>
+
+            <TextThemeGeneratorView
+              classes={
+                classes.length > 0
+                  ? classes.map((c) => ({
+                      ...c,
+                      schoolName: activeSchool?.name || c.schoolName || 'Escreva+'
+                    }))
+                  : [
+                      {
+                        id: 'turma-padrao',
+                        name: 'Turma Atual (Configure em Turma > + Nova Turma)',
+                        grade: '3º ano',
+                        year: '2027',
+                        schoolName: activeSchool?.name || 'Escreva+'
+                      }
+                    ]
+              }
+              students={students.map((s) => {
+                const axisLevels: Record<CompetenceAxisId, { current: number; target: number }> = {
+                  letramento: { current: resolveStudentAxisScore(s.axisLevels?.Letramento ?? s.axisLevels?.letramento), target: 5 },
+                  sintaxe: { current: resolveStudentAxisScore(s.axisLevels?.Sintaxe ?? s.axisLevels?.sintaxe), target: 4 },
+                  coesao: { current: resolveStudentAxisScore(s.axisLevels?.Coesão ?? s.axisLevels?.coesao), target: 4 },
+                  estrutura: { current: resolveStudentAxisScore(s.axisLevels?.Estrutura ?? s.axisLevels?.estrutura), target: 4 },
+                  pontuacao: { current: resolveStudentAxisScore(s.axisLevels?.Pontuação ?? s.axisLevels?.pontuacao), target: 4 },
+                  vocabulario: { current: resolveStudentAxisScore(s.axisLevels?.Ortografia ?? s.axisLevels?.vocabulario), target: 5 },
+                  genero: { current: resolveStudentAxisScore(s.axisLevels?.Gênero ?? s.axisLevels?.genero), target: 4 }
+                };
+                return {
+                  id: s.id,
+                  name: s.name,
+                  grade: (s.grade?.toLowerCase() as any) || '3º ano',
+                  classId: s.classId || activeClass?.id || 'turma-padrao',
+                  axisLevels,
+                  trail: s.trail.map((t, idx) => ({
+                    id: `t_${idx}`,
+                    activityId: t.activityId,
+                    order: idx,
+                    status: t.status === 'approved' || t.status === 'aprovada' ? 'aprovada' : t.status === 'reprovado' || t.status === 'reprovada' ? 'reprovada' : 'desbloqueada',
+                    attempts: []
+                  })),
+                  currentStepIndex: 0
+                };
+              })}
+              onAttachToStudentProgress={handleAttachToStudentProgress}
+              schoolBranding={activeSchool}
+              onMarkSheetPrinted={markSheetPrinted}
+              onSaveFeedback={handleSaveQuickFeedback}
+            />
+          </div>
         )}
 
         {/* TAB 6: JOGOS INTERATIVOS COLETIVOS */}
         {currentTab === 'games' && (
-          <InteractiveGamesView schoolBranding={activeSchool} />
+          <InteractiveGamesView
+            schoolBranding={activeSchool}
+            initialGame={initialGameForView}
+            onNavigateToSheet={(sheetId) => {
+              const target = (sheetId && allActivities.find((a) => a.id === sheetId)) || allActivities[0];
+              handleOpenPrintPreview(target.id);
+            }}
+            onMarkGamePlayed={markGamePlayed}
+            onMarkSheetPrinted={markSheetPrinted}
+            onSaveFeedback={handleSaveQuickFeedback}
+          />
         )}
 
         {/* TAB 7: EMPRESAS & TESTE DE 7 DIAS (COM TERMO DE QUALIFICAÇÃO) */}
@@ -4951,6 +5532,47 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                   </select>
                 </div>
 
+                {/* Modo P&B Econômico */}
+                <button
+                  type="button"
+                  onClick={() => setPrintBw((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    printBw
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
+                  }`}
+                  title="Remover fundos coloridos para economizar tinta na impressão"
+                >
+                  {printBw ? '✓ P&B Econômico' : 'Modo P&B'}
+                </button>
+
+                {/* 1 ou 2 por A4 */}
+                <button
+                  type="button"
+                  onClick={() => setPrintPerPage((prev) => (prev === 1 ? 2 : 1))}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 cursor-pointer ${
+                    printPerPage === 2
+                      ? 'bg-emerald-600 text-white border-emerald-700'
+                      : 'bg-white text-emerald-900 border-emerald-300 hover:bg-emerald-50'
+                  }`}
+                  title="Economize papel imprimindo duas cópias na mesma folha A4"
+                >
+                  <CopyCheck className="w-3.5 h-3.5" />
+                  <span>{printPerPage === 2 ? '2 por A4' : '1 por A4'}</span>
+                </button>
+
+                {isSpeechSupported() && (
+                  <button
+                    type="button"
+                    onClick={() => speakText(`${printActivity.title}. ${printActivity.instruction || printActivity.description}`)}
+                    className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    title="Ouvir instrução em voz alta"
+                  >
+                    <Volume2 className="w-3.5 h-3.5 text-emerald-700" />
+                    <span className="hidden sm:inline">Ouvir</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => handleReplaceActivity(printActivity.id)}
@@ -4973,7 +5595,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               data-print-font-case={fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'mixed'}
               className={`p-5 sm:p-6 bg-white border-2 border-slate-900 rounded-2xl space-y-4 text-slate-900 shadow-inner max-w-3xl mx-auto print:max-w-none print:border-none print:shadow-none print:p-0 ${
                 fontCase === 'uppercase' ? 'uppercase' : fontCase === 'lowercase' ? 'lowercase' : 'normal-case'
-              }`}
+              } ${printBw ? 'print-bw-clean' : ''}`}
             >
               <SchoolPrintHeader
                 school={activeSchool}
@@ -4981,23 +5603,39 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 rightMetaTop="DATA: ____/____/2027"
                 rightMetaBottom="ANO LETIVO: 2027"
               />
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-slate-700 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+              <div className={`flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-slate-800 px-3 py-2 rounded-xl border ${printBw ? 'bg-white border-slate-900' : 'bg-slate-50 border-slate-200'}`}>
                 <span>ALUNO(A): {activeStudent ? activeStudent.name : '___________________________'}</span>
                 <span>TURMA: {activeStudent ? activeStudent.grade : activeClass ? activeClass.name : '3º Ano EF'}</span>
               </div>
 
+              {/* BARRA PADRONIZADA DE METADADOS */}
               <div className="space-y-1.5">
-                <div className="flex items-center space-x-2">
-                  <span className="px-2 py-0.5 bg-slate-100 text-xs font-black border border-slate-300 rounded text-slate-800">
-                    Eixo: {printActivity.axis} • Nível: {printActivity.level}
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                  <span className={`px-2 py-0.5 rounded border ${printBw ? 'bg-white border-slate-800' : 'bg-slate-100 border-slate-300'}`}>
+                    Ano: {activeStudent?.grade || activeClass?.grade || '1º ao 5º Ano'}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border ${printBw ? 'bg-white border-slate-800' : 'bg-slate-100 border-slate-300'}`}>
+                    Eixo: {printActivity.axis}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border ${printBw ? 'bg-white border-slate-800' : 'bg-slate-100 border-slate-300'}`}>
+                    BNCC: {printActivity.bncc}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border ${printBw ? 'bg-white border-slate-800' : 'bg-slate-100 border-slate-300'}`}>
+                    Nível: {printActivity.level}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border ${printBw ? 'bg-white border-slate-800' : 'bg-slate-100 border-slate-300'}`}>
+                    Tempo: ~15 min
                   </span>
                 </div>
                 <h3 className="font-display font-black text-lg text-slate-900">
                   {printActivity.title}
                 </h3>
-                <p className="text-xs text-slate-700 font-semibold italic">
+                <p className="font-reading text-sm text-slate-900 font-semibold">
                   Instrução: {printActivity.instruction || printActivity.description}
                 </p>
+                <div className={`px-3 py-1.5 rounded-lg border text-xs font-bold text-slate-800 ${printBw ? 'bg-white border-slate-700' : 'bg-emerald-50/70 border-emerald-300'}`}>
+                  Exemplo respondido: Observe o modelo da questão 1 e escreva sua resposta com letra caprichada nas linhas abaixo.
+                </div>
               </div>
 
               {/* CONTEÚDO DOS EXERCÍCIOS (OTIMIZADO PARA A4) */}
@@ -5023,11 +5661,11 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-1">
-                            <span className="text-xs font-black text-slate-900">
+                            <span className="font-reading text-xs font-black text-slate-900">
                               {idx + 1}. Circule a palavra intrusa (que não rima):
                             </span>
                             {printActivity.showRhymeTip && (
-                              <span className="text-[10px] font-bold text-slate-600 shrink-0">
+                              <span className="text-[10px] font-bold text-slate-700 shrink-0">
                                 Pista: {ex.rhymeFamilyLabel}
                               </span>
                             )}
@@ -5037,7 +5675,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                             {ex.words.map((word, wIdx) => (
                               <span
                                 key={wIdx}
-                                className={`border-2 border-slate-700 rounded-xl font-black text-slate-900 bg-slate-50/40 ${
+                                className={`font-reading border-2 border-slate-800 rounded-xl font-black text-slate-900 bg-white ${
                                   isCompact ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
                                 }`}
                               >
@@ -5050,12 +5688,12 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                             <div className="pt-1 space-y-2">
                               <div className="flex items-end gap-2 text-[11px] font-bold text-slate-800">
                                 <span className="shrink-0">Escreva uma palavra que rima com o grupo:</span>
-                                <span className="flex-1 border-b-2 border-dashed border-slate-400 h-4">&nbsp;</span>
+                                <span className="flex-1 border-b-2 border-dashed border-slate-500 h-5">&nbsp;</span>
                               </div>
                               {writingMode === 'intruder_rhyme_and_sentence' && (
                                 <div className="flex items-end gap-2 text-[11px] font-bold text-slate-800">
                                   <span className="shrink-0">Frase usando a palavra rimada:</span>
-                                  <span className="flex-1 border-b-2 border-dashed border-slate-400 h-5">&nbsp;</span>
+                                  <span className="flex-1 border-b-2 border-dashed border-slate-500 h-6">&nbsp;</span>
                                 </div>
                               )}
                             </div>
@@ -5077,9 +5715,9 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
               ) : (
                 <div className="space-y-6 py-2">
                   {printActivity.sampleContent && printActivity.sampleContent.map((line, idx) => (
-                    <div key={idx} className="space-y-2">
-                      <p className="text-sm font-bold text-slate-900">{line}</p>
-                      <div className="h-10 border-b-2 border-dashed border-slate-400"></div>
+                    <div key={idx} className="space-y-2.5">
+                      <p className="font-reading text-base font-bold text-slate-900 leading-relaxed">{line}</p>
+                      <div className="h-11 border-b-2 border-dashed border-slate-500"></div>
                     </div>
                   ))}
                 </div>
@@ -5089,6 +5727,27 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 school={activeSchool}
                 rightText={`BNCC: ${printActivity.bncc} • Página 1 de 1`}
               />
+
+              {/* SEGUNDA CÓPIA COMPACTA NA MESMA FOLHA A4 */}
+              {printPerPage === 2 && (
+                <div className="pt-4 mt-4 border-t-2 border-dashed border-slate-700 space-y-3 break-inside-avoid">
+                  <div className="flex items-center justify-between text-[11px] font-black text-slate-800">
+                    <span>2ª CÓPIA NA MESMA FOLHA A4 — {printActivity.title}</span>
+                    <span>ALUNO(A): ______________________</span>
+                  </div>
+                  <p className="font-reading text-xs font-bold text-slate-800">
+                    Instrução: {printActivity.instruction || printActivity.description}
+                  </p>
+                  <div className="space-y-3">
+                    {(printActivity.sampleContent || []).slice(0, 4).map((line, idx) => (
+                      <div key={`dup_${idx}`} className="space-y-1.5">
+                        <p className="font-reading text-xs font-bold text-slate-900">{line}</p>
+                        <div className="h-7 border-b-2 border-dashed border-slate-500" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* AÇÕES DE IMPRESSÃO E EXPORTAÇÃO */}
@@ -5144,6 +5803,14 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
                 </button>
               </div>
             </div>
+
+            <QuickFeedbackWidget
+              contextType="sheet"
+              contextId={printActivity.id}
+              contextTitle={printActivity.title}
+              onSaveFeedback={handleSaveQuickFeedback}
+              compact
+            />
 
             {pdfExportSuccess && (
               <div
@@ -5346,6 +6013,22 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
         onClose={() => setShowDiagnosticModal(false)}
         selectedClassId={activeClass?.id || 'turma-principal'}
         classes={classes}
+        onAutoSaveDraft={(draft) => {
+          try {
+            localStorage.setItem(DIAGNOSTIC_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+          } catch {}
+          if (authUser?.uid) {
+            return saveDiagnosticDraftToFirestore(authUser.uid, draft);
+          }
+        }}
+        onClearDraft={() => {
+          try {
+            localStorage.removeItem(DIAGNOSTIC_DRAFT_STORAGE_KEY);
+          } catch {}
+          if (authUser?.uid) {
+            deleteDiagnosticDraftFromFirestore(authUser.uid).catch(() => {});
+          }
+        }}
         onSaveStudent={(newSt) => {
           const formattedStudent: StudentData = {
             id: newSt.id,
@@ -5356,6 +6039,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             writingHypothesis: newSt.writingHypothesis,
             targetWritingHypothesis: newSt.targetWritingHypothesis,
             psychogenesisSubHypothesis: newSt.psychogenesisSubHypothesis,
+            writingSample: (newSt as any).writingSample,
             notes: newSt.notes,
             axisLevels: newSt.axisLevels || { 'Letramento': 'Alfabético Consolidado', 'Sintaxe': 'Bloqueado (Palavras Soltas)' },
             trail: (newSt.trail as any[]) || []
@@ -5363,6 +6047,7 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
           setStudents((prev) => [formattedStudent, ...prev]);
           persistStudentCloud(formattedStudent);
           setSelectedStudentId(formattedStudent.id);
+          markStudentMapped();
           setCurrentTab('trail');
           notify(` Aluno ${formattedStudent.name} cadastrado com diagnóstico completo!`);
         }}
@@ -5381,6 +6066,8 @@ ${printActivity.rubric.map((r, idx) => `[  ] ${idx + 1}. ${r}`).join('\n')}
             notify(` Atividade lúdica trocada por uma nova proposta!`);
           }}
           schoolBranding={activeSchool}
+          onMarkSheetPrinted={markSheetPrinted}
+          onSaveFeedback={handleSaveQuickFeedback}
         />
       )}
 

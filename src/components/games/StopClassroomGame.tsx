@@ -18,6 +18,13 @@ import {
 } from 'lucide-react';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
 import { GamePrintFontCase, GamePrintFontSelector } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+} from './GameUxChrome';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 import { SchoolBranding } from '../../types';
 import confetti from 'canvas-confetti';
 
@@ -36,17 +43,50 @@ interface StopClassroomGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (scale: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: () => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const StopClassroomGame: React.FC<StopClassroomGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback,
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+
+  const [localPrintBw, setLocalPrintBw] = useState(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? (() => setLocalPrintBw((v) => !v));
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
 
   // Configurações do Professor
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
@@ -104,12 +144,12 @@ export const StopClassroomGame: React.FC<StopClassroomGameProps> = ({
   };
 
   const drawLetter = () => {
+    onMarkGamePlayed?.();
     const pool = (allowRareLetters ? ALPHABET_ALL : ALPHABET_COMMON).filter(
       (l) => !usedLetters.includes(l)
     );
 
     if (pool.length === 0) {
-      alert('Todas as letras já foram sorteadas! Reiniciando lista de letras.');
       setUsedLetters([]);
       return;
     }
@@ -121,6 +161,11 @@ export const StopClassroomGame: React.FC<StopClassroomGameProps> = ({
     setIsTimerRunning(true);
   };
 
+  const stepBackLetter = () => {
+    if (usedLetters.length <= 1) return;
+    setCurrentLetter(usedLetters[usedLetters.length - 2]);
+  };
+
   const handleManualStop = () => {
     setIsTimerRunning(false);
     triggerStopSound();
@@ -128,16 +173,12 @@ export const StopClassroomGame: React.FC<StopClassroomGameProps> = ({
 
   const handleAddCategory = () => {
     if (!newCatInput.trim()) return;
-    if (categories.length >= 7) {
-      alert('Para manter o formato ideal de 2 folhas por página A4 em retrato, recomendamos no máximo 6 ou 7 categorias.');
-    }
     setCategories([...categories, newCatInput.trim()]);
     setNewCatInput('');
   };
 
   const handleRemoveCategory = (index: number) => {
     if (categories.length <= 2) {
-      alert('Mantenha pelo menos 2 categorias para o jogo.');
       return;
     }
     setCategories(categories.filter((_, i) => i !== index));
@@ -162,12 +203,14 @@ export const StopClassroomGame: React.FC<StopClassroomGameProps> = ({
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('stop-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
     setIsExporting(true);
     try {
+      onMarkSheetPrinted?.();
       await exportToPDF('stop-printable-sheet', 'stop-adedonha-a4-2-por-folha', 'portrait');
     } finally {
       setIsExporting(false);
@@ -637,12 +680,28 @@ export const StopClassroomGame: React.FC<StopClassroomGameProps> = ({
       </div>
 
       {/* FOLHA DE JOGO IMPRIMÍVEL A4 EM RETRATO (2 FOLHAS DE ATIVIDADE POR PÁGINA) */}
+      <div className="space-y-4">
+        <GameTopUxBar
+          gameTitle="Stop! (Adedonha Pedagógica)"
+          instructionText={`Sorteie a letra inicial na lousa e escreva palavras para cada categoria: ${categories.join(', ')}.`}
+          textScale={activeTextScale}
+          onChangeTextScale={handleTextScaleChange}
+          printBw={activePrintBw}
+          onTogglePrintBw={handleToggleBw}
+          onOpenWhiteboard={() => {
+            onMarkGamePlayed?.();
+            setIsWhiteboardOpen(true);
+          }}
+          onFinishRound={() => setIsEndSummaryOpen(true)}
+        />
+      </div>
       <div className="border border-slate-200 rounded-2xl p-4 bg-slate-100 max-h-[850px] overflow-y-auto">
         <div 
           id="stop-printable-sheet" 
           data-printable="true"
           data-print-font-case={activePrintFontCase}
-          className={`bg-white p-3 sm:p-4 rounded-2xl shadow-xs space-y-2 mx-auto border border-slate-300 max-w-2xl ${isUppercase ? 'uppercase' : 'normal-case'}`}
+          data-print-bw={activePrintBw ? 'true' : 'false'}
+          className={`bg-white font-reading p-3 sm:p-4 rounded-2xl shadow-xs space-y-2 mx-auto border border-slate-300 max-w-2xl ${isUppercase ? 'uppercase' : 'normal-case'} ${activePrintBw ? 'print-bw-economic' : ''}`}
           style={{ boxSizing: 'border-box' }}
         >
           {schoolBranding?.name && (
@@ -668,6 +727,45 @@ export const StopClassroomGame: React.FC<StopClassroomGameProps> = ({
           {renderSingleStudentSheet(2)}
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle="Stop! (Adedonha Pedagógica)"
+        mainDisplay={currentLetter ? `LETRA: ${currentLetter}` : 'SORTEAR LETRA'}
+        subDisplay={`Categorias: ${categories.join(' · ')}`}
+        badgeText={
+          isTimerRunning
+            ? `Tempo: ${timerSecondsLeft}s`
+            : `${usedLetters.length} letra(s) sorteada(s)`
+        }
+        extraItems={usedLetters}
+        fontCase={activePrintFontCase}
+        nextLabel="Sortear Letra"
+        onNext={drawLetter}
+        onPrev={stepBackLetter}
+        canPrev={usedLetters.length > 1}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="stop"
+        gameTitle="Stop! (Adedonha Pedagógica)"
+        starsEarned={usedLetters.length >= 4 ? 3 : usedLetters.length >= 2 ? 2 : 1}
+        skillWorked="Fluência lexical, categorização semântica e escrita ortográfica rápida (EF03LP01 / EF04LP01)."
+        homeSheetTitle="Ordenar palavras para formar frases (Ficha Impressa)"
+        onRepeat={() => {
+          resetGame();
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

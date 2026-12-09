@@ -185,6 +185,23 @@ function stageElementForPrint(element: HTMLElement): void {
     });
   }
 
+  const isBwEconomic =
+    clone.getAttribute('data-print-bw') === 'true' ||
+    clone.classList.contains('print-bw-economic');
+  if (isBwEconomic) {
+    clone.style.backgroundColor = '#ffffff';
+    clone.style.color = '#000000';
+    clone.querySelectorAll<HTMLElement>('*').forEach((child) => {
+      child.style.backgroundColor = 'transparent';
+      child.style.backgroundImage = 'none';
+      child.style.color = '#000000';
+      child.style.boxShadow = 'none';
+      if (child.style.borderColor) {
+        child.style.borderColor = '#000000';
+      }
+    });
+  }
+
   // Força TODAS as tabelas e células do jogo de stop / atividades a terem bordas sólidas pretas nítidas
   const tables = clone.querySelectorAll('table');
   tables.forEach((t) => {
@@ -386,6 +403,19 @@ export const exportToPDF = async (
           [data-print-font-case="lowercase"],
           [data-print-font-case="lowercase"] * {
             text-transform: lowercase !important;
+          }
+          [data-print-bw="true"],
+          .print-bw-economic {
+            background: #ffffff !important;
+            color: #000000 !important;
+          }
+          [data-print-bw="true"] *,
+          .print-bw-economic * {
+            background-color: transparent !important;
+            background-image: none !important;
+            color: #000000 !important;
+            border-color: #000000 !important;
+            box-shadow: none !important;
           }
         `;
         clonedDoc.head?.appendChild(resetStyle);

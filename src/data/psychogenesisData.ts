@@ -397,3 +397,65 @@ export function getPsychogenesisSubHypothesesByMacroLevel(macro: string): Psycho
   return PSYCHOGENESIS_SUB_HYPOTHESES.filter((item) => item.macroLevel === macro);
 }
 
+export interface SimpleRaioXExplanation {
+  title: string;
+  whatStudentDoes: string;
+  whatStillConfuses: string;
+  nextStep: string;
+  homeActivity: string;
+}
+
+export function getSimpleRaioXExplanation(
+  hypothesisOrId?: string,
+  studentFirstName: string = 'o aluno'
+): SimpleRaioXExplanation {
+  const clean = (hypothesisOrId || '').trim().toLowerCase();
+  const matched = getPsychogenesisSubHypothesisById(hypothesisOrId || 'sa_transicao');
+  const macro = clean.includes('pré') || clean.includes('pre')
+    ? 'Pré-Silábica'
+    : clean.includes('silábico-alfab') || clean.includes('silabico-alfab') || clean.includes('sa_')
+      ? 'Silábica-Alfabética'
+      : clean.includes('alfab')
+        ? 'Alfabética'
+        : clean.includes('siláb') || clean.includes('silab')
+          ? 'Silábica'
+          : matched.macroLevel;
+
+  if (macro === 'Pré-Silábica') {
+    return {
+      title: 'Fase Inicial da Descoberta das Letras (Pré-Silábica)',
+      whatStudentDoes: `${studentFirstName} já reconhece que escrevemos com letras e demonstra interesse em registrar palavras e seu próprio nome no papel.`,
+      whatStillConfuses: 'Ainda não liga o som de cada pedacinho da fala às letras correspondentes, usando letras variadas ou repetidas para representar ideias.',
+      nextStep: 'Trabalhar rimas, sons iniciais das palavras com apoio de figuras e reconhecimento das vogais no dia a dia.',
+      homeActivity: 'Em casa (10 min): brinque de encontrar objetos pela casa que comecem com a mesma letra inicial do nome da criança e monte o nome com letras recortadas.',
+    };
+  }
+
+  if (macro === 'Silábica') {
+    return {
+      title: 'Descoberta dos Pedacinhos da Palavra (Silábica)',
+      whatStudentDoes: `${studentFirstName} já percebeu que cada pedacinho falado (sílaba) precisa de uma marca escrita no papel, mostrando grande avanço lógico.`,
+      whatStillConfuses: 'Costuma usar apenas 1 letra para representar a sílaba inteira (por exemplo, escrever "OEA" para "BONECA") e às vezes ainda troca consoantes.',
+      nextStep: 'Ajudar a perceber que quase toda sílaba junta uma consoante com uma vogal, completando sílabas faltantes com apoio visual.',
+      homeActivity: 'Em casa (10 min): bata palmas separando as sílabas de palavras do lanche (BA-NA-NA, PI-PO-CA) e descubra juntos qual letra acompanha cada vogal.',
+    };
+  }
+
+  if (macro === 'Silábica-Alfabética') {
+    return {
+      title: 'Ponte para a Leitura e Escrita Completa (Silábico-Alfabética)',
+      whatStudentDoes: `${studentFirstName} já escreve várias sílabas completas com consoante e vogal, permitindo ler grande parte do que registra.`,
+      whatStillConfuses: 'Em palavras maiores ou com sílabas mais difíceis (como LH, NH, R no meio ou encontros consonantais), ainda pula alguma letra.',
+      nextStep: 'Praticar sílabas complexas com jogos coletivos, completar palavras e escrever pequenas frases com sentido completo.',
+      homeActivity: 'Em casa (10 min): leia junto uma lista de compras ou receita simples e peça que a criança ajude a conferir se faltou alguma letrinha nas palavras.',
+    };
+  }
+
+  return {
+    title: 'Escrita Compreensível e Construção de Textos (Alfabética)',
+    whatStudentDoes: `${studentFirstName} já compreendeu como o sistema de escrita funciona e consegue registrar todos os sons das palavras com autonomia.`,
+    whatStillConfuses: 'Ainda está consolidando regras ortográficas (como S/Z, CH/X, R/RR), o uso de pontos e vírgulas e a organização em parágrafos.',
+    nextStep: 'Ampliar a produção de frases ligadas com conectivos (e, mas, porque), pontuação e revisão lúdica da ortografia.',
+    homeActivity: 'Em casa (10 min): após ler uma história curta, peça que a criança escreva um bilhete ou final diferente com 3 frases contando o que imaginou.',
+  };
+}

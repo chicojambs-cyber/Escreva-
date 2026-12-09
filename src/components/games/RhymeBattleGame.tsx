@@ -19,8 +19,16 @@ import {
 import confetti from 'canvas-confetti';
 import { printElement, exportToPDF } from '../../utils/exportUtils';
 import { GamePrintFontCase, GamePrintFontSelector, formatTokenCase } from './GamePrintFontSelector';
+import {
+  GameTopUxBar,
+  GameWhiteboardModal,
+  GameEndSummaryModal,
+  GameTextScale,
+  getGameScaleClasses
+} from './GameUxChrome';
 import { SchoolBranding } from '../../types';
 import { SchoolPrintHeader } from '../SchoolPrintHeader';
+import { FeedbackRating } from '../QuickFeedbackWidget';
 
 type BattleDifficulty = 'facil' | 'medio' | 'avancado';
 
@@ -374,17 +382,51 @@ interface RhymeBattleGameProps {
   printFontCase?: GamePrintFontCase;
   onChangePrintFontCase?: (value: GamePrintFontCase) => void;
   schoolBranding?: SchoolBranding | null;
+  textScale?: GameTextScale;
+  onChangeTextScale?: (value: GameTextScale) => void;
+  printBw?: boolean;
+  onTogglePrintBw?: (value: boolean) => void;
+  onGoToSheet?: () => void;
+  onMarkGamePlayed?: () => void;
+  onMarkSheetPrinted?: () => void;
+  onSaveFeedback?: (entry: {
+    contextType: 'game' | 'sheet' | 'lesson';
+    contextId: string;
+    contextTitle: string;
+    rating: FeedbackRating;
+    createdAt: string;
+  }) => void;
 }
 
 export const RhymeBattleGame: React.FC<RhymeBattleGameProps> = ({
   printFontCase,
   onChangePrintFontCase,
-  schoolBranding = null
+  schoolBranding = null,
+  textScale,
+  onChangeTextScale,
+  printBw,
+  onTogglePrintBw,
+  onGoToSheet,
+  onMarkGamePlayed,
+  onMarkSheetPrinted,
+  onSaveFeedback
 }) => {
   const [localPrintFontCase, setLocalPrintFontCase] = useState<GamePrintFontCase>('mixed');
   const activePrintFontCase = printFontCase ?? localPrintFontCase;
   const handlePrintFontCaseChange = onChangePrintFontCase ?? setLocalPrintFontCase;
   const isUppercase = activePrintFontCase === 'uppercase';
+
+  const [localTextScale, setLocalTextScale] = useState<GameTextScale>('normal');
+  const activeTextScale = textScale ?? localTextScale;
+  const handleTextScaleChange = onChangeTextScale ?? setLocalTextScale;
+  const scaleClasses = getGameScaleClasses(activeTextScale);
+
+  const [localPrintBw, setLocalPrintBw] = useState<boolean>(false);
+  const activePrintBw = printBw ?? localPrintBw;
+  const handleToggleBw = onTogglePrintBw ?? setLocalPrintBw;
+
+  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isEndSummaryOpen, setIsEndSummaryOpen] = useState(false);
 
   // Configurações do Professor
   const [difficulty, setDifficulty] = useState<BattleDifficulty>('facil');
@@ -464,6 +506,7 @@ export const RhymeBattleGame: React.FC<RhymeBattleGameProps> = ({
 
   const handleSelectOption = (word: string) => {
     if (!currentChallenge || roundSolved || battleFinished) return;
+    onMarkGamePlayed?.();
     setSelectedOption(word);
 
     if (word === currentChallenge.correctWord) {
@@ -520,10 +563,12 @@ export const RhymeBattleGame: React.FC<RhymeBattleGameProps> = ({
   }, [activeChallenges]);
 
   const handlePrint = () => {
+    onMarkSheetPrinted?.();
     printElement('rhyme-battle-printable-sheet', 'portrait');
   };
 
   const handleExportPDF = async () => {
+    onMarkSheetPrinted?.();
     setIsExporting(true);
     try {
       await exportToPDF('rhyme-battle-printable-sheet', `batalha-de-rimas-${difficulty}`, 'portrait');
@@ -713,6 +758,20 @@ export const RhymeBattleGame: React.FC<RhymeBattleGameProps> = ({
           </label>
         </div>
       </div>
+
+      <GameTopUxBar
+        gameTitle="Batalha de Rimas (Duelo de Quadrinhas)"
+        instructionText={`Complete a quadrinha com a palavra que rima com ${currentChallenge?.anchorWord || 'a estrofe'} e mantenha o sentido do poema.`}
+        textScale={activeTextScale}
+        onChangeTextScale={handleTextScaleChange}
+        printBw={activePrintBw}
+        onTogglePrintBw={() => handleToggleBw(!activePrintBw)}
+        onOpenWhiteboard={() => {
+          onMarkGamePlayed?.();
+          setIsWhiteboardOpen(true);
+        }}
+        onFinishRound={() => setIsEndSummaryOpen(true)}
+      />
 
       {/* ÁREA PRINCIPAL: DUELO NA LOUSA + FOLHA A4 */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -951,9 +1010,10 @@ export const RhymeBattleGame: React.FC<RhymeBattleGameProps> = ({
               id="rhyme-battle-printable-sheet"
               data-printable="true"
               data-print-font-case={activePrintFontCase}
-              className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs space-y-3 border border-slate-200 max-w-2xl mx-auto ${
+              data-print-bw={activePrintBw ? 'true' : 'false'}
+              className={`bg-white font-reading p-4 sm:p-5 rounded-2xl shadow-xs space-y-3 border border-slate-200 max-w-2xl mx-auto ${
                 isUppercase ? 'uppercase' : 'normal-case'
-              }`}
+              } ${activePrintBw ? 'print-bw-economic' : ''}`}
             >
               {schoolBranding?.name && (
                 <SchoolPrintHeader
@@ -1059,6 +1119,59 @@ export const RhymeBattleGame: React.FC<RhymeBattleGameProps> = ({
           </div>
         </div>
       </div>
+
+      <GameWhiteboardModal
+        isOpen={isWhiteboardOpen}
+        onClose={() => setIsWhiteboardOpen(false)}
+        gameTitle="Batalha de Rimas (Duelo de Quadrinhas)"
+        mainDisplay={
+          currentChallenge
+            ? currentChallenge.stanzaLines
+                .map((l) =>
+                  l.includes('______') && roundSolved
+                    ? l.replace('______', currentChallenge.correctWord)
+                    : l
+                )
+                .join(' / ')
+            : 'Batalha Concluída!'
+        }
+        subDisplay={
+          currentChallenge
+            ? `Palavra-âncora: ${currentChallenge.anchorWord} (${currentChallenge.rhymeEnding}) · Escolha a rima que fecha o sentido!`
+            : `Vencedor: ${winners.join(' & ') || 'Turma'} (${topScore} pts)`
+        }
+        badgeText={`Rodada ${roundIdx + 1} de ${activeChallenges.length} · ${teamNames[activeTeamIdx]}`}
+        extraItems={shuffledOptions}
+        fontCase={activePrintFontCase}
+        nextLabel={roundIdx + 1 >= activeChallenges.length ? 'Encerrar Duelo' : 'Próxima Quadrinha'}
+        onNext={handleNextRound}
+        onPrev={() => {
+          setRoundIdx((r) => Math.max(0, r - 1));
+          setSelectedOption(null);
+          setRoundSolved(false);
+        }}
+        canPrev={roundIdx > 0}
+        onFinish={() => {
+          setIsWhiteboardOpen(false);
+          setIsEndSummaryOpen(true);
+        }}
+      />
+
+      <GameEndSummaryModal
+        isOpen={isEndSummaryOpen}
+        onClose={() => setIsEndSummaryOpen(false)}
+        gameId="rhyme_battle"
+        gameTitle="Batalha de Rimas (Duelo de Quadrinhas)"
+        starsEarned={topScore >= 4 ? 3 : topScore >= 2 ? 2 : 1}
+        skillWorked="Versificação, ritmo poético, rimas contextuais e criação autoral de estrofes (EF12LP19 / EF15LP17)."
+        homeSheetTitle="Produção de Quadrinhas e Rimas (Ficha Impressa)"
+        onRepeat={() => {
+          resetBattle();
+          setIsWhiteboardOpen(true);
+        }}
+        onGoToSheet={() => onGoToSheet?.()}
+        onSaveFeedback={onSaveFeedback}
+      />
     </div>
   );
 };

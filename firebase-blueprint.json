@@ -142,6 +142,39 @@
         "createdAt": { "type": "string" }
       },
       "required": ["id", "schoolName", "coordinatorName", "email", "planInterest", "status", "createdAt"]
+    },
+    "diagnostic_drafts": {
+      "title": "Diagnostic Drafts",
+      "description": "Rascunhos salvos automaticamente durante o diagnóstico de alunos",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string" },
+        "name": { "type": "string" },
+        "grade": { "type": "string" },
+        "targetClassId": { "type": "string" },
+        "notes": { "type": "string" },
+        "writingSample": { "type": "string" },
+        "selectedPsychogenesisId": { "type": "string" },
+        "selectedTargetPsychogenesisId": { "type": "string" },
+        "raioXAnswers": { "type": "object" },
+        "manualAxisLevels": { "type": "object" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["updatedAt"]
+    },
+    "quick_feedback": {
+      "title": "Quick Feedback",
+      "description": "Feedback rápido da professora após usar um jogo, ficha ou aula",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "contextType": { "type": "string", "enum": ["game", "sheet", "lesson"] },
+        "contextId": { "type": "string" },
+        "contextTitle": { "type": "string" },
+        "rating": { "type": "string", "enum": ["worked", "partial", "hard"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "contextType", "contextId", "contextTitle", "rating", "createdAt"]
     }
   },
   "firestore": {
@@ -160,6 +193,14 @@
     "/users/{userId}/custom_activities/{activityId}": {
       "schema": "custom_activities",
       "description": "Atividades personalizadas de cada usuário/professor"
+    },
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": "diagnostic_drafts",
+      "description": "Rascunhos automáticos do formulário de diagnóstico do usuário"
+    },
+    "/users/{userId}/feedback/{feedbackId}": {
+      "schema": "quick_feedback",
+      "description": "Registros rápidos de percepção docente (Deu certo com a turma?)"
     },
     "/schools/{schoolId}": {
       "schema": "schools",
